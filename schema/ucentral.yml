@@ -2,6 +2,8 @@ $id: https://openwrt.org/ucentral.schema.json
 $schema: http://json-schema.org/draft-07/schema#
 description: OpenWrt uCentral schema
 type: object
+required:
+  - interfaces
 properties:
   strict:
     description:
@@ -29,7 +31,18 @@ properties:
     items:
       $ref: "https://ucentral.io/schema/v1/radio/"
   interfaces:
+    description:
+      The logical interfaces. Required, and at least one must have the upstream
+      role, so the device always has a WAN-facing interface.
     type: array
+    minItems: 1
+    contains:
+      type: object
+      properties:
+        role:
+          const: upstream
+      required:
+        - role
     items:
       $ref: "https://ucentral.io/schema/v1/interface/"
   services:
@@ -45,3 +58,5 @@ properties:
     additionalProperties: true
   nat:
     $ref: "https://ucentral.io/schema/v1/nat/"
+  firewall:
+    $ref: "https://ucentral.io/schema/v1/firewall/"

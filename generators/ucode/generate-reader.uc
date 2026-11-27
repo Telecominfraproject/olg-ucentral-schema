@@ -155,6 +155,51 @@ let GeneratorProto = {
 				'let labels = split(m[1], ".");',
 				'return (length(filter(labels, label => !match(label, /^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])$/))) == 0 && length(labels) > 0);'
 			]
+		},
+		/* The range formats must stay ahead of the match formats, which call them. */
+		"uc-iprange4": {
+			desc: 'IPv4 address range',
+			code: [
+				'let m = match(value, /^([0-9.]+)-([0-9.]+)$/);',
+				'if (!m) return false;',
+				'let a = iptoarr(m[1]), b = iptoarr(m[2]);',
+				'if (length(a) != 4 || length(b) != 4) return false;',
+				'for (let i = 0; i < 4; i++)',
+				'	if (a[i] != b[i]) return (a[i] < b[i]);',
+				'return true;'
+			]
+		},
+		"uc-iprange6": {
+			desc: 'IPv6 address range',
+			code: [
+				'let m = match(value, /^([0-9a-fA-F:.]+)-([0-9a-fA-F:.]+)$/);',
+				'if (!m) return false;',
+				'let a = iptoarr(m[1]), b = iptoarr(m[2]);',
+				'if (length(a) != 16 || length(b) != 16) return false;',
+				'for (let i = 0; i < 16; i++)',
+				'	if (a[i] != b[i]) return (a[i] < b[i]);',
+				'return true;'
+			]
+		},
+		"uc-ipmatch4": {
+			desc: 'IPv4 address, CIDR or range, optionally negated with !',
+			code: [
+				'let v = (substr(value, 0, 1) == "!") ? substr(value, 1) : value;',
+				'let m = match(v, /^([0-9.]+)\\/([0-9]+)$/);',
+				'if (m) return (length(iptoarr(m[1])) == 4 && +m[2] <= 32);',
+				'if (index(v, "-") >= 0) return matchUcIprange4(v);',
+				'return (length(iptoarr(v)) == 4);'
+			]
+		},
+		"uc-ipmatch6": {
+			desc: 'IPv6 address, CIDR or range, optionally negated with !',
+			code: [
+				'let v = (substr(value, 0, 1) == "!") ? substr(value, 1) : value;',
+				'let m = match(v, /^([0-9a-fA-F:.]+)\\/([0-9]+)$/);',
+				'if (m) return (length(iptoarr(m[1])) == 16 && +m[2] <= 128);',
+				'if (index(v, "-") >= 0) return matchUcIprange6(v);',
+				'return (length(iptoarr(v)) == 16);'
+			]
 		}
 	},
 
@@ -167,7 +212,7 @@ let GeneratorProto = {
 			'pattern', 'format', 'minLength', 'maxLength'
 		],
 		array: [
-			'minItems', 'maxItems', 'items'
+			'minItems', 'maxItems', 'items', 'contains'
 		],
 		object: [
 			'additionalProperties', 'minProperties', 'maxProperties',
@@ -336,6 +381,13 @@ let GeneratorProto = {
 				sprintf('must have at least %J items', valueSpec.minItems));
 		}
 
+		if (type(valueSpec.contains) == "object") {
+			this.emit_spec_validation_function(indent + '\t', 'parse', 'contains', valueSpec.contains);
+			this.emit_test_expression(indent + '\t',
+				sprintf('!length(filter(%s, (item, i) => { let e = []; parseContains(location + "/" + i, item, e); return !length(e); }))', valueExpr),
+				'must contain at least one item matching the required constraints');
+		}
+
 		/* XXX: uniqueItems, maxContains, minContains */
 
 		let itemSpec = valueSpec.items,
@@ -500,21 +552,37 @@ let GeneratorProto = {
 		}
 
 		if (variantSpecs) {
-			let functionNames = [];
+			let functionNames = [], constraintOnly = [], anyValue = false;
 
-			for (let i, subSpec in variantSpecs)
+			for (let i, subSpec in variantSpecs) {
 				push(functionNames, this.emit_spec_validation_function(indent, 'parseVariant', i, subSpec));
+
+				// A variant with no type, $ref or nested variants only adds constraints to the
+				// value it is applied to (for example "local-zone is false"): check it, but keep
+				// the value as parsed instead of replacing it with the variant's partial result.
+				let onlyConstrains = !exists(subSpec, 'type') && !this.is_ref(subSpec) &&
+					!exists(subSpec, 'anyOf') && !exists(subSpec, 'oneOf') && !exists(subSpec, 'allOf');
+
+				push(constraintOnly, onlyConstrains);
+
+				if (!onlyConstrains)
+					anyValue = true;
+			}
 
 			this.print(indent, 'let success = 0, tryval, tryerr, vvalue = null, verrors = [];\n');
 
-			for (let functionName in functionNames) {
+			for (let i, functionName in functionNames) {
 				this.print(indent, 'tryerr = [];');
 				this.print(indent, 'tryval = %s(location, value, tryerr);', functionName);
 				this.print(indent, 'if (!length(tryerr)) {');
-				this.print(indent, '	if (type(vvalue) == "object" && type(tryval) == "object")');
-				this.print(indent, '		vvalue = { ...vvalue, ...tryval };');
-				this.print(indent, '	else');
-				this.print(indent, '		vvalue = tryval;\n');
+
+				if (!constraintOnly[i]) {
+					this.print(indent, '	if (type(vvalue) == "object" && type(tryval) == "object")');
+					this.print(indent, '		vvalue = { ...vvalue, ...tryval };');
+					this.print(indent, '	else');
+					this.print(indent, '		vvalue = tryval;\n');
+				}
+
 				this.print(indent, '	success++;');
 				this.print(indent, '}');
 				this.print(indent, 'else {');
@@ -529,7 +597,8 @@ let GeneratorProto = {
 			this.print(indent, '		push(errors, [ location, "must match only one variant" ]);');
 			this.print(indent, '	return null;');
 			this.print(indent, '}\n');
-			this.print(indent, 'value = vvalue;\n');
+			if (anyValue)
+				this.print(indent, 'value = vvalue;\n');
 		}
 
 		this.emit_number_tests(indent, valueExpr, valueSpec);

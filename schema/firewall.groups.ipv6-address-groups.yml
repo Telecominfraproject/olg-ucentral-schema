@@ -1,0 +1,25 @@
+description:
+  A named group of IPv6 addresses and ranges.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Group name, referred to by rules.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  members:
+    description:
+      IPv6 addresses or ranges (start-end).
+    type: array
+    minItems: 1
+    items:
+      type: string
+      anyOf:
+        - format: ipv6
+        - format: uc-iprange6
+    examples:
+      - [ "2001:db8::10", "2001:db8::100-2001:db8::1ff" ]
+required:
+  - name
+  - members

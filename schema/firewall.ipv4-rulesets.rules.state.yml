@@ -1,0 +1,22 @@
+description:
+  Connection-tracking state to match. Set the states that should match to true.
+type: object
+additionalProperties: false
+properties:
+  new:
+    description:
+      First packet of a connection.
+    type: boolean
+  established:
+    description:
+      Packet of a connection already seen in both directions.
+    type: boolean
+  related:
+    description:
+      Packet that starts a connection related to an existing one (for example an ICMP
+      error or an FTP data connection).
+    type: boolean
+  invalid:
+    description:
+      Packet that belongs to no known connection and cannot start one.
+    type: boolean

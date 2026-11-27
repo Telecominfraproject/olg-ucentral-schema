@@ -1,0 +1,7 @@
+description:
+  TCP conditions; use with protocol tcp.
+type: object
+additionalProperties: false
+properties:
+  flags:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv6-rulesets/rules/tcp/flags/"

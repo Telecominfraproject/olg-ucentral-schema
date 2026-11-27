@@ -1,0 +1,44 @@
+description: >-
+  Zone-based, stateful firewall. When this section is present it is the whole
+  firewall: the implicit firewall derived from interface roles
+  (upstream/downstream defaults, port-forward and IPv6 traffic-allow openings) no
+  longer applies, so every flow that should pass, including port-forwarded
+  traffic, needs an accepting rule. Interfaces are grouped into zones; a zone
+  policy applies a ruleset to traffic from one zone to another; rules can refer to
+  named groups.
+type: object
+additionalProperties: false
+properties:
+  zones:
+    description: >-
+      Zones: named sets of interfaces that are treated alike.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/zones/"
+  zone-policies:
+    description:
+      Which ruleset applies to traffic from one zone to another.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/zone-policies/"
+  ipv4-rulesets:
+    description:
+      Named lists of IPv4 rules, applied through zone policies.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/"
+  ipv6-rulesets:
+    description:
+      Named lists of IPv6 rules, applied through zone policies.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/ipv6-rulesets/"
+  groups:
+    $ref: "https://ucentral.io/schema/v1/firewall/groups/"
+  flow-offloading:
+    description:
+      Software flow offloading. Packets of an established connection take a fast path
+      and skip later firewall, QoS and traffic-shaping checks. Faster on small CPUs,
+      but shaping and per-packet rules no longer apply to offloaded connections.
+    type: boolean
+    default: false

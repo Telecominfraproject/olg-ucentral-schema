@@ -1,0 +1,51 @@
+description: >-
+  A firewall zone: a named set of interfaces, or the gateway itself (local-zone).
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Zone name, referred to by zone policies.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+    examples:
+      - lan
+      - guest
+  interfaces:
+    description:
+      Interfaces in this zone, each given as an interface's name field or the name of
+      a tunnel (such as a VPN tunnel). Each must be unique across all interfaces and
+      tunnels. The schema cannot check this; controllers should check it before
+      sending, and renderers must reject a configuration whose names do not resolve.
+    type: array
+    items:
+      type: string
+      minLength: 1
+    examples:
+      - - LAN
+        - Guest WiFi
+  local-zone:
+    description: >-
+      This zone is the gateway itself: policies to and from it control traffic
+      addressed to or sent by the gateway (management, DNS, VPN endpoints). A local
+      zone has no interfaces.
+    type: boolean
+    default: false
+  default-action:
+    description:
+      Action for traffic between two interfaces of this same zone.
+    type: string
+    enum:
+      - accept
+      - drop
+      - reject
+    default: drop
+required:
+  - name
+anyOf:
+  - properties:
+      local-zone:
+        const: false
+  - properties:
+      interfaces:
+        maxItems: 0

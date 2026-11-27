@@ -1,0 +1,27 @@
+description:
+  A named group of ports and port ranges, usable in IPv4 and IPv6 rules.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Group name, referred to by rules.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  members:
+    description:
+      Ports or port ranges (start-end).
+    type: array
+    minItems: 1
+    items:
+      type:
+        - integer
+        - string
+      minimum: 0
+      maximum: 65535
+      format: uc-portrange
+    examples:
+      - [ 80, 443, "8080-8090" ]
+required:
+  - name
+  - members
