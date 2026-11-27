@@ -1,0 +1,39 @@
+description:
+  DNS forwarder for clients on the gateway's networks. Queries it cannot answer go
+  to the gateway's own DNS servers (the upstream interfaces' use-dns, or those
+  learnt by DHCP).
+type: object
+additionalProperties: false
+properties:
+  local-domain:
+    description:
+      Domain for local host names, such as shop.lan.
+    type: string
+    format: hostname
+  conditional-forwarding:
+    description:
+      Send queries for particular domains to particular servers, for example an
+      internal domain reached over a VPN.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/service/dns/conditional-forwarding/"
+  allow-from:
+    description:
+      Networks allowed to query, as CIDR blocks. Defaults to the networks of the
+      listening interfaces.
+    type: array
+    items:
+      type: string
+      format: uc-cidr
+      pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+  listen-interfaces:
+    description:
+      Interfaces to answer on. Defaults to every downstream interface; upstream
+      interfaces are never answered on unless listed. An interface's name field, or a
+      tunnel name. The schema cannot check this; controllers should check it before
+      sending, and renderers must reject a configuration whose references do not
+      resolve.
+    type: array
+    items:
+      type: string
+      minLength: 1

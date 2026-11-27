@@ -58,6 +58,9 @@
         },
         "nat": {
             "$ref": "#/$defs/nat"
+        },
+        "high-availability": {
+            "$ref": "#/$defs/high-availability"
         }
     },
     "$defs": {
@@ -655,6 +658,32 @@
                 }
             }
         },
+        "interface.rate-limit": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "download": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                },
+                "upload": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                },
+                "client-download": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                },
+                "client-upload": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                }
+            }
+        },
         "interface.vlan": {
             "type": "object",
             "properties": {
@@ -1103,6 +1132,16 @@
                 },
                 "dhcpv6": {
                     "$ref": "#/$defs/interface.ipv6.dhcpv6"
+                },
+                "use-dns": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "ipv6",
+                        "examples": [
+                            "2606:4700:4700::1111"
+                        ]
+                    }
                 },
                 "port-forward": {
                     "type": "array",
@@ -2417,6 +2456,9 @@
                     "type": "integer",
                     "maximum": 1600,
                     "minimum": 1280
+                },
+                "rate-limit": {
+                    "$ref": "#/$defs/interface.rate-limit"
                 },
                 "services": {
                     "type": "array",
@@ -3741,6 +3783,171 @@
                 }
             }
         },
+        "service.flow-export.netflow.collectors": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "format": "uc-host"
+                },
+                "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535,
+                    "default": 2055
+                }
+            },
+            "required": [
+                "address"
+            ]
+        },
+        "service.flow-export.netflow": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "version": {
+                    "type": "string",
+                    "enum": [
+                        "ipfix",
+                        "v9",
+                        "v5"
+                    ],
+                    "default": "ipfix"
+                },
+                "collectors": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/service.flow-export.netflow.collectors"
+                    }
+                },
+                "active-timeout": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 3600,
+                    "default": 60
+                },
+                "inactive-timeout": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 600,
+                    "default": 15
+                }
+            },
+            "required": [
+                "collectors"
+            ]
+        },
+        "service.flow-export": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "netflow": {
+                    "$ref": "#/$defs/service.flow-export.netflow"
+                }
+            }
+        },
+        "service.dns.conditional-forwarding": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "domain": {
+                    "type": "string",
+                    "maxLength": 253,
+                    "pattern": "^([A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?[.])*[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?$",
+                    "examples": [
+                        "corp.example.com"
+                    ]
+                },
+                "servers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "format": "uc-ip"
+                    }
+                }
+            },
+            "required": [
+                "domain",
+                "servers"
+            ]
+        },
+        "service.dns": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "local-domain": {
+                    "type": "string",
+                    "format": "hostname"
+                },
+                "conditional-forwarding": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/service.dns.conditional-forwarding"
+                    }
+                },
+                "allow-from": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uc-cidr",
+                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                    }
+                },
+                "listen-interfaces": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "service.traffic-shaping.mac-policies": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "mac": {
+                    "type": "string",
+                    "format": "uc-mac"
+                },
+                "download": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                },
+                "upload": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                }
+            },
+            "required": [
+                "mac"
+            ]
+        },
+        "service.traffic-shaping": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "shaper",
+                        "policer"
+                    ],
+                    "default": "shaper"
+                },
+                "mac-policies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/service.traffic-shaping.mac-policies"
+                    }
+                }
+            }
+        },
         "service": {
             "type": "object",
             "properties": {
@@ -3824,6 +4031,15 @@
                 },
                 "dhcp-inject": {
                     "$ref": "#/$defs/service.dhcp-inject"
+                },
+                "flow-export": {
+                    "$ref": "#/$defs/service.flow-export"
+                },
+                "dns": {
+                    "$ref": "#/$defs/service.dns"
+                },
+                "traffic-shaping": {
+                    "$ref": "#/$defs/service.traffic-shaping"
                 }
             }
         },
@@ -4371,6 +4587,159 @@
                             }
                         }
                     }
+                }
+            }
+        },
+        "high-availability.vrrp.groups.track": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "interfaces": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                }
+            }
+        },
+        "high-availability.vrrp.groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "interface": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "vrid": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 255
+                },
+                "priority": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 255,
+                    "default": 100
+                },
+                "virtual-addresses": {
+                    "oneOf": [
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string",
+                                "format": "uc-cidr4",
+                                "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                            }
+                        },
+                        {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "string",
+                                "format": "uc-cidr6",
+                                "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                            }
+                        }
+                    ],
+                    "examples": [
+                        [
+                            "192.168.1.1/24"
+                        ]
+                    ]
+                },
+                "preempt": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "preempt-delay": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                },
+                "advertise-interval": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 255,
+                    "default": 1
+                },
+                "peer-addresses": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uc-ip"
+                    }
+                },
+                "track": {
+                    "$ref": "#/$defs/high-availability.vrrp.groups.track"
+                }
+            },
+            "required": [
+                "name",
+                "interface",
+                "vrid",
+                "virtual-addresses"
+            ]
+        },
+        "high-availability.vrrp.sync-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "members": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                    }
+                }
+            },
+            "required": [
+                "name",
+                "members"
+            ]
+        },
+        "high-availability.vrrp": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "version": {
+                    "type": "integer",
+                    "enum": [
+                        2,
+                        3
+                    ],
+                    "default": 3
+                },
+                "groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/high-availability.vrrp.groups"
+                    }
+                },
+                "sync-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/high-availability.vrrp.sync-groups"
+                    }
+                }
+            }
+        },
+        "high-availability": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "vrrp": {
+                    "$ref": "#/$defs/high-availability.vrrp"
                 }
             }
         }

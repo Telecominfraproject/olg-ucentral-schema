@@ -1,0 +1,25 @@
+description:
+  Forwarding for one domain.
+type: object
+additionalProperties: false
+properties:
+  domain:
+    description:
+      Domain, including its subdomains. Underscores are allowed, for zones such as
+      _msdcs.corp.example.com.
+    type: string
+    maxLength: 253
+    pattern: "^([A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?[.])*[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?$"
+    examples:
+      - corp.example.com
+  servers:
+    description:
+      DNS servers for this domain.
+    type: array
+    minItems: 1
+    items:
+      type: string
+      format: uc-ip
+required:
+  - domain
+  - servers

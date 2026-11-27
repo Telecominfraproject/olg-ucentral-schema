@@ -1,0 +1,29 @@
+description:
+  VRRP. Each gateway in the pair receives its own configuration; the group
+  settings must match except priority. Open connections are not synchronised
+  between gateways, so they restart after a failover.
+type: object
+additionalProperties: false
+properties:
+  version:
+    description:
+      VRRP version for every group. Version 3 (RFC 5798) also carries IPv6; version 2
+      is IPv4 only.
+    type: integer
+    enum:
+      - 2
+      - 3
+    default: 3
+  groups:
+    description:
+      Virtual address groups.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/high-availability/vrrp/groups/"
+  sync-groups:
+    description:
+      Groups that must fail over together, such as the LAN and WAN virtual addresses
+      of one gateway, so traffic does not enter one gateway and leave by the other.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/high-availability/vrrp/sync-groups/"

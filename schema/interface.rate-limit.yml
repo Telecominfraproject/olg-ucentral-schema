@@ -1,0 +1,38 @@
+description:
+  Bandwidth limits for this interface's network (a LAN, VLAN or guest segment), in
+  whole Mbps; 0 or absent means no limit. The total line speed of the uplink is
+  set in services.quality-of-service. Per-client limits on Wi-Fi networks can also
+  be set on the SSID (ssids[].rate-limit).
+type: object
+additionalProperties: false
+properties:
+  download:
+    description:
+      Total download for the whole segment, in Mbps.
+    type: integer
+    minimum: 0
+    maximum: 100000
+  upload:
+    description:
+      Total upload for the whole segment, in Mbps.
+    type: integer
+    minimum: 0
+    maximum: 100000
+  client-download:
+    description:
+      Download limit applied to each client on the segment, in Mbps. Where another
+      per-client limit also applies, such as one from a captive portal or RADIUS, the
+      lower one wins. Not every platform supports this; a renderer whose platform
+      does not ignores it and applies the rest of the configuration.
+    type: integer
+    minimum: 0
+    maximum: 100000
+  client-upload:
+    description:
+      Upload limit applied to each client on the segment, in Mbps. Where another
+      per-client limit also applies, the lower one wins. Not every platform supports
+      this; a renderer whose platform does not ignores it and applies the rest of the
+      configuration.
+    type: integer
+    minimum: 0
+    maximum: 100000

@@ -106,6 +106,9 @@ cat > "$schema_file" <<'__SCHEMA__'
 		},
 		"nat": {
 			"$ref": "#/$defs/nat"
+		},
+		"high-availability": {
+			"$ref": "#/$defs/high-availability"
 		}
 	},
 	"$defs": {
@@ -778,6 +781,37 @@ cat > "$schema_file" <<'__SCHEMA__'
 				}
 			}
 		},
+		"interface.rate-limit": {
+			"description": "Bandwidth limits for this interface's network (a LAN, VLAN or guest segment), in whole Mbps; 0 or absent means no limit. The total line speed of the uplink is set in services.quality-of-service. Per-client limits on Wi-Fi networks can also be set on the SSID (ssids[].rate-limit).",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"download": {
+					"description": "Total download for the whole segment, in Mbps.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100000
+				},
+				"upload": {
+					"description": "Total upload for the whole segment, in Mbps.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100000
+				},
+				"client-download": {
+					"description": "Download limit applied to each client on the segment, in Mbps. Where another per-client limit also applies, such as one from a captive portal or RADIUS, the lower one wins. Not every platform supports this; a renderer whose platform does not ignores it and applies the rest of the configuration.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100000
+				},
+				"client-upload": {
+					"description": "Upload limit applied to each client on the segment, in Mbps. Where another per-client limit also applies, the lower one wins. Not every platform supports this; a renderer whose platform does not ignores it and applies the rest of the configuration.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100000
+				}
+			}
+		},
 		"interface.vlan": {
 			"description": "This section describes the vlan behaviour of a logical network interface.",
 			"type": "object",
@@ -1284,6 +1318,17 @@ cat > "$schema_file" <<'__SCHEMA__'
 				},
 				"dhcpv6": {
 					"$ref": "#/$defs/interface.ipv6.dhcpv6"
+				},
+				"use-dns": {
+					"description": "IPv6 DNS servers the device itself uses, instead of those learnt from the upstream. The IPv6 counterpart of the IPv4 use-dns.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"format": "ipv6",
+						"examples": [
+							"2606:4700:4700::1111"
+						]
+					}
 				},
 				"port-forward": {
 					"type": "array",
@@ -2804,6 +2849,9 @@ cat > "$schema_file" <<'__SCHEMA__'
 					"type": "integer",
 					"maximum": 1600,
 					"minimum": 1280
+				},
+				"rate-limit": {
+					"$ref": "#/$defs/interface.rate-limit"
 				},
 				"services": {
 					"description": "The services that shall be offered on this logical interface. These are just strings such as \"ssh\", \"lldp\", \"mdns\"",
@@ -4359,6 +4407,199 @@ cat > "$schema_file" <<'__SCHEMA__'
 				}
 			}
 		},
+		"service.flow-export.netflow.collectors": {
+			"description": "A flow collector.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Collector hostname or IP address.",
+					"type": "string",
+					"format": "uc-host"
+				},
+				"port": {
+					"description": "Collector UDP port.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535,
+					"default": 2055
+				}
+			},
+			"required": [
+				"address"
+			]
+		},
+		"service.flow-export.netflow": {
+			"description": "NetFlow or IPFIX export.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"version": {
+					"description": "Export format. IPFIX (RFC 7011) and NetFlow v9 carry IPv6; v5 is IPv4 only, deprecated, and kept for older collectors.",
+					"type": "string",
+					"enum": [
+						"ipfix",
+						"v9",
+						"v5"
+					],
+					"default": "ipfix"
+				},
+				"collectors": {
+					"description": "Where to send flow records.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/service.flow-export.netflow.collectors"
+					}
+				},
+				"active-timeout": {
+					"description": "Seconds after which a long-running flow is reported even though it has not ended.",
+					"type": "integer",
+					"minimum": 10,
+					"maximum": 3600,
+					"default": 60
+				},
+				"inactive-timeout": {
+					"description": "Seconds of silence after which a flow is considered ended and reported.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 600,
+					"default": 15
+				}
+			},
+			"required": [
+				"collectors"
+			]
+		},
+		"service.flow-export": {
+			"description": "Flow export: send records of traffic flows (who talked to whom, how much) to a collector for visibility and capacity planning. Enabled on an interface by adding \"flow-export\" to its services list.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"netflow": {
+					"$ref": "#/$defs/service.flow-export.netflow"
+				}
+			}
+		},
+		"service.dns.conditional-forwarding": {
+			"description": "Forwarding for one domain.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"domain": {
+					"description": "Domain, including its subdomains. Underscores are allowed, for zones such as _msdcs.corp.example.com.",
+					"type": "string",
+					"maxLength": 253,
+					"pattern": "^([A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?[.])*[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?$",
+					"examples": [
+						"corp.example.com"
+					]
+				},
+				"servers": {
+					"description": "DNS servers for this domain.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string",
+						"format": "uc-ip"
+					}
+				}
+			},
+			"required": [
+				"domain",
+				"servers"
+			]
+		},
+		"service.dns": {
+			"description": "DNS forwarder for clients on the gateway's networks. Queries it cannot answer go to the gateway's own DNS servers (the upstream interfaces' use-dns, or those learnt by DHCP).",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"local-domain": {
+					"description": "Domain for local host names, such as shop.lan.",
+					"type": "string",
+					"format": "hostname"
+				},
+				"conditional-forwarding": {
+					"description": "Send queries for particular domains to particular servers, for example an internal domain reached over a VPN.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/service.dns.conditional-forwarding"
+					}
+				},
+				"allow-from": {
+					"description": "Networks allowed to query, as CIDR blocks. Defaults to the networks of the listening interfaces.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"format": "uc-cidr",
+						"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+					}
+				},
+				"listen-interfaces": {
+					"description": "Interfaces to answer on. Defaults to every downstream interface; upstream interfaces are never answered on unless listed. An interface's name field, or a tunnel name. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				}
+			}
+		},
+		"service.traffic-shaping.mac-policies": {
+			"description": "A limit for one device.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"mac": {
+					"description": "Device MAC address.",
+					"type": "string",
+					"format": "uc-mac"
+				},
+				"download": {
+					"description": "Download limit, in whole Mbps; 0 means no limit.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100000
+				},
+				"upload": {
+					"description": "Upload limit, in whole Mbps; 0 means no limit.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 100000
+				},
+				"description": {
+					"description": "Free-text note.",
+					"type": "string"
+				}
+			},
+			"required": [
+				"mac"
+			]
+		},
+		"service.traffic-shaping": {
+			"description": "How bandwidth limits are enforced, and limits for individual devices. Segment and per-client limits are set on each interface (rate-limit); the uplink's line speed in services.quality-of-service.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"mode": {
+					"description": "shaper queues and paces traffic to the limit (smoother, more CPU); policer drops traffic above the limit (less CPU).",
+					"type": "string",
+					"enum": [
+						"shaper",
+						"policer"
+					],
+					"default": "shaper"
+				},
+				"mac-policies": {
+					"description": "Limits for individual devices, by MAC address.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/service.traffic-shaping.mac-policies"
+					}
+				}
+			}
+		},
 		"service": {
 			"description": "This section describes all of the services that may be present on the AP. Each service is then referenced via its name inside an interface, ssid, ...",
 			"type": "object",
@@ -4444,6 +4685,15 @@ cat > "$schema_file" <<'__SCHEMA__'
 				},
 				"dhcp-inject": {
 					"$ref": "#/$defs/service.dhcp-inject"
+				},
+				"flow-export": {
+					"$ref": "#/$defs/service.flow-export"
+				},
+				"dns": {
+					"$ref": "#/$defs/service.dns"
+				},
+				"traffic-shaping": {
+					"$ref": "#/$defs/service.traffic-shaping"
 				}
 			}
 		},
@@ -5055,6 +5305,179 @@ cat > "$schema_file" <<'__SCHEMA__'
 							}
 						}
 					}
+				}
+			}
+		},
+		"high-availability.vrrp.groups.track": {
+			"description": "What this gateway watches to decide whether it may stay master. If a tracked interface is down, the group goes to fault and the other gateway takes over.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"interfaces": {
+					"description": "Tracked interfaces, typically the upstream. An interface's name field, or a tunnel name. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					}
+				}
+			}
+		},
+		"high-availability.vrrp.groups": {
+			"description": "One virtual address group.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Group name, referred to by sync groups.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"interface": {
+					"description": "Interface the virtual addresses live on. An interface's name field, or a tunnel name. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"vrid": {
+					"description": "Virtual router ID, the same on every gateway in the group and unique on the network segment.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255
+				},
+				"priority": {
+					"description": "Election priority; the highest becomes master.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255,
+					"default": 100
+				},
+				"virtual-addresses": {
+					"description": "Shared addresses, as CIDR blocks, all IPv4 or all IPv6. For both families use two groups in one sync group.",
+					"oneOf": [
+						{
+							"type": "array",
+							"minItems": 1,
+							"items": {
+								"type": "string",
+								"format": "uc-cidr4",
+								"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+							}
+						},
+						{
+							"type": "array",
+							"minItems": 1,
+							"items": {
+								"type": "string",
+								"format": "uc-cidr6",
+								"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+							}
+						}
+					],
+					"examples": [
+						[
+							"192.168.1.1/24"
+						]
+					]
+				},
+				"preempt": {
+					"description": "Take master back when this gateway has the higher priority again.",
+					"type": "boolean",
+					"default": true
+				},
+				"preempt-delay": {
+					"description": "Seconds to wait before taking master back.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 1000
+				},
+				"advertise-interval": {
+					"description": "Seconds between advertisements; failover takes about three intervals.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255,
+					"default": 1
+				},
+				"peer-addresses": {
+					"description": "Send advertisements to these addresses (unicast) instead of multicast, for networks where multicast does not work.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"format": "uc-ip"
+					}
+				},
+				"track": {
+					"$ref": "#/$defs/high-availability.vrrp.groups.track"
+				}
+			},
+			"required": [
+				"name",
+				"interface",
+				"vrid",
+				"virtual-addresses"
+			]
+		},
+		"high-availability.vrrp.sync-groups": {
+			"description": "Groups that change state together.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Sync group name.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"members": {
+					"description": "Names of entries in groups. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "array",
+					"minItems": 2,
+					"items": {
+						"type": "string",
+						"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"members"
+			]
+		},
+		"high-availability.vrrp": {
+			"description": "VRRP. Each gateway in the pair receives its own configuration; the group settings must match except priority. Open connections are not synchronised between gateways, so they restart after a failover.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"version": {
+					"description": "VRRP version for every group. Version 3 (RFC 5798) also carries IPv6; version 2 is IPv4 only.",
+					"type": "integer",
+					"enum": [
+						2,
+						3
+					],
+					"default": 3
+				},
+				"groups": {
+					"description": "Virtual address groups.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/high-availability.vrrp.groups"
+					}
+				},
+				"sync-groups": {
+					"description": "Groups that must fail over together, such as the LAN and WAN virtual addresses of one gateway, so traffic does not enter one gateway and leave by the other.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/high-availability.vrrp.sync-groups"
+					}
+				}
+			}
+		},
+		"high-availability": {
+			"description": "High availability: two or more gateways at one site share virtual addresses, so a backup takes over if the master fails. Not every platform supports this; a renderer whose platform does not ignores it and applies the rest of the configuration.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"vrrp": {
+					"$ref": "#/$defs/high-availability.vrrp"
 				}
 			}
 		}
