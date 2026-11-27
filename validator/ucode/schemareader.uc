@@ -401,6 +401,23 @@ function instantiateGlobals(location, value, errors) {
 			obj.ipv6_network = parseIpv6Network(location + "/ipv6-network", value["ipv6-network"], errors);
 		}
 
+		function parseRouterId(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv4(value))
+					push(errors, [ location, "must be a valid IPv4 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "router-id")) {
+			obj.router_id = parseRouterId(location + "/router-id", value["router-id"], errors);
+		}
+
 		function parseWirelessMultimedia(location, value, errors) {
 			function parseVariant0(location, value, errors) {
 				value = instantiateGlobalsWirelessMultimediaTable(location, value, errors);
@@ -1543,6 +1560,145 @@ function instantiateRadio(location, value, errors) {
 
 		if (exists(value, "hostapd-iface-raw")) {
 			obj.hostapd_iface_raw = parseHostapdIfaceRaw(location + "/hostapd-iface-raw", value["hostapd-iface-raw"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateInterfaceHealthCheck(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseTargets(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchUcHost(value))
+							push(errors, [ location, "must be a valid hostname or IP address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "targets")) {
+			obj.targets = parseTargets(location + "/targets", value["targets"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseReliability(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 16)
+					push(errors, [ location, "must be lower than or equal to 16" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "reliability")) {
+			obj.reliability = parseReliability(location + "/reliability", value["reliability"], errors);
+		}
+		else {
+			obj.reliability = 1;
+		}
+
+		function parseInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 3600)
+					push(errors, [ location, "must be lower than or equal to 3600" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interval")) {
+			obj.interval = parseInterval(location + "/interval", value["interval"], errors);
+		}
+		else {
+			obj.interval = 5;
+		}
+
+		function parseFailures(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100)
+					push(errors, [ location, "must be lower than or equal to 100" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "failures")) {
+			obj.failures = parseFailures(location + "/failures", value["failures"], errors);
+		}
+		else {
+			obj.failures = 3;
+		}
+
+		function parseRecoveries(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100)
+					push(errors, [ location, "must be lower than or equal to 100" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "recoveries")) {
+			obj.recoveries = parseRecoveries(location + "/recoveries", value["recoveries"], errors);
+		}
+		else {
+			obj.recoveries = 3;
 		}
 
 		return obj;
@@ -6867,6 +7023,10 @@ function instantiateInterface(location, value, errors) {
 
 		if (exists(value, "mtu")) {
 			obj.mtu = parseMtu(location + "/mtu", value["mtu"], errors);
+		}
+
+		if (exists(value, "health-check")) {
+			obj.health_check = instantiateInterfaceHealthCheck(location + "/health-check", value["health-check"], errors);
 		}
 
 		function parseServices(location, value, errors) {
@@ -14916,6 +15076,4204 @@ function instantiateFirewall(location, value, errors) {
 	return value;
 }
 
+function instantiateRoutingStaticIpv4RulesRoutes(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAction(location, value, errors) {
+				if (value != "next-hop")
+					push(errors, [ location, "must have value \"next-hop\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "action")) {
+				obj.action = parseAction(location + "/action", value["action"], errors);
+			}
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAction(location, value, errors) {
+				if (value != "interface")
+					push(errors, [ location, "must have value \"interface\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "action")) {
+				obj.action = parseAction(location + "/action", value["action"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseInterface(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				return value;
+			}
+
+			if (exists(value, "interface")) {
+				obj.interface = parseInterface(location + "/interface", value["interface"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant2(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAction(location, value, errors) {
+				if (!(value in [ "reject", "blackhole" ]))
+					push(errors, [ location, "must be one of \"reject\" or \"blackhole\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "action")) {
+				obj.action = parseAction(location + "/action", value["action"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant2(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success == 0) {
+		if (length(verrors))
+			push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "next-hop", "interface", "reject", "blackhole" ]))
+				push(errors, [ location, "must be one of \"next-hop\", \"interface\", \"reject\" or \"blackhole\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "action")) {
+			obj.action = parseAction(location + "/action", value["action"], errors);
+		}
+		else {
+			obj.action = "next-hop";
+		}
+
+		function parseNextHop(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv4(value))
+					push(errors, [ location, "must be a valid IPv4 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "next-hop")) {
+			obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+		}
+
+		function parseInterface(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interface")) {
+			obj.interface = parseInterface(location + "/interface", value["interface"], errors);
+		}
+
+		function parseDistance(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "distance")) {
+			obj.distance = parseDistance(location + "/distance", value["distance"], errors);
+		}
+		else {
+			obj.distance = 1;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingStaticIpv4Rules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseDestination(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr4(value))
+					push(errors, [ location, "must be a valid IPv4 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "destination")) {
+			obj.destination = parseDestination(location + "/destination", value["destination"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRoutes(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateRoutingStaticIpv4RulesRoutes(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "routes")) {
+			obj.routes = parseRoutes(location + "/routes", value["routes"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingStaticIpv6RulesRoutes(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAction(location, value, errors) {
+				if (value != "next-hop")
+					push(errors, [ location, "must have value \"next-hop\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "action")) {
+				obj.action = parseAction(location + "/action", value["action"], errors);
+			}
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAction(location, value, errors) {
+				if (value != "interface")
+					push(errors, [ location, "must have value \"interface\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "action")) {
+				obj.action = parseAction(location + "/action", value["action"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseInterface(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				return value;
+			}
+
+			if (exists(value, "interface")) {
+				obj.interface = parseInterface(location + "/interface", value["interface"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant2(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAction(location, value, errors) {
+				if (!(value in [ "reject", "blackhole" ]))
+					push(errors, [ location, "must be one of \"reject\" or \"blackhole\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "action")) {
+				obj.action = parseAction(location + "/action", value["action"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant2(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success == 0) {
+		if (length(verrors))
+			push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "next-hop", "interface", "reject", "blackhole" ]))
+				push(errors, [ location, "must be one of \"next-hop\", \"interface\", \"reject\" or \"blackhole\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "action")) {
+			obj.action = parseAction(location + "/action", value["action"], errors);
+		}
+		else {
+			obj.action = "next-hop";
+		}
+
+		function parseNextHop(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv6(value))
+					push(errors, [ location, "must be a valid IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "next-hop")) {
+			obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+		}
+
+		function parseInterface(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interface")) {
+			obj.interface = parseInterface(location + "/interface", value["interface"], errors);
+		}
+
+		function parseDistance(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "distance")) {
+			obj.distance = parseDistance(location + "/distance", value["distance"], errors);
+		}
+		else {
+			obj.distance = 1;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingStaticIpv6Rules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseDestination(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr6(value))
+					push(errors, [ location, "must be a valid IPv6 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "destination")) {
+			obj.destination = parseDestination(location + "/destination", value["destination"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRoutes(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateRoutingStaticIpv6RulesRoutes(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "routes")) {
+			obj.routes = parseRoutes(location + "/routes", value["routes"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingStatic(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseIpv4Rules(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingStaticIpv4Rules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv4-rules")) {
+			obj.ipv4_rules = parseIpv4Rules(location + "/ipv4-rules", value["ipv4-rules"], errors);
+		}
+
+		function parseIpv6Rules(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingStaticIpv6Rules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv6-rules")) {
+			obj.ipv6_rules = parseIpv6Rules(location + "/ipv6-rules", value["ipv6-rules"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4PoliciesRulesMatchSource(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch4(value))
+					push(errors, [ location, "must be a valid IPv4 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv4RulesetsRulesSourceGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4PoliciesRulesMatchDestination(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch4(value))
+					push(errors, [ location, "must be a valid IPv4 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv4RulesetsRulesDestinationGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4PoliciesRulesMatch(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "source")) {
+			obj.source = instantiateRoutingIpv4PoliciesRulesMatchSource(location + "/source", value["source"], errors);
+		}
+
+		if (exists(value, "destination")) {
+			obj.destination = instantiateRoutingIpv4PoliciesRulesMatchDestination(location + "/destination", value["destination"], errors);
+		}
+
+		function parseProtocol(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				if (!(value in [ "all", "tcp", "udp", "tcp_udp", "icmp", "igmp", "gre", "esp", "ah", "ospf", "vrrp", "sctp" ]))
+					push(errors, [ location, "must be one of \"all\", \"tcp\", \"udp\", \"tcp_udp\", \"icmp\", \"igmp\", \"gre\", \"esp\", \"ah\", \"ospf\", \"vrrp\" or \"sctp\"" ]);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) in [ "int", "double" ]) {
+					if (value > 255)
+						push(errors, [ location, "must be lower than or equal to 255" ]);
+
+					if (value < 0)
+						push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+				}
+
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success == 0) {
+				if (length(verrors))
+					push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "protocol")) {
+			obj.protocol = parseProtocol(location + "/protocol", value["protocol"], errors);
+		}
+		else {
+			obj.protocol = "all";
+		}
+
+		function parseInboundInterface(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "inbound-interface")) {
+			obj.inbound_interface = parseInboundInterface(location + "/inbound-interface", value["inbound-interface"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4PoliciesRulesSetInterfaces(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseWeight(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "weight")) {
+			obj.weight = parseWeight(location + "/weight", value["weight"], errors);
+		}
+		else {
+			obj.weight = 1;
+		}
+
+		function parseBackup(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "backup")) {
+			obj.backup = parseBackup(location + "/backup", value["backup"], errors);
+		}
+		else {
+			obj.backup = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4PoliciesRulesSet(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) != "array")
+					push(errors, [ location, "must be of type array" ]);
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) == "string") {
+					if (length(value) > 0)
+						push(errors, [ location, "must be at most 0 characters long" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) > 0)
+						push(errors, [ location, "must not have more than 0 items" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant2(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseDscp(location, value, errors) {
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			if (exists(value, "dscp")) {
+				obj.dscp = parseDscp(location + "/dscp", value["dscp"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) > 0)
+						push(errors, [ location, "must not have more than 0 items" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) == "string") {
+					if (length(value) > 0)
+						push(errors, [ location, "must be at most 0 characters long" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant2(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success == 0) {
+		if (length(verrors))
+			push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateRoutingIpv4PoliciesRulesSetInterfaces(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interfaces")) {
+			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+
+		function parseSticky(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "sticky")) {
+			obj.sticky = parseSticky(location + "/sticky", value["sticky"], errors);
+		}
+		else {
+			obj.sticky = false;
+		}
+
+		function parseNextHop(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv4(value))
+					push(errors, [ location, "must be a valid IPv4 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "next-hop")) {
+			obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+		}
+
+		function parseDscp(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 63)
+					push(errors, [ location, "must be lower than or equal to 63" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dscp")) {
+			obj.dscp = parseDscp(location + "/dscp", value["dscp"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4PoliciesRules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseRuleNumber(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rule-number")) {
+			obj.rule_number = parseRuleNumber(location + "/rule-number", value["rule-number"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		if (exists(value, "match")) {
+			obj.match = instantiateRoutingIpv4PoliciesRulesMatch(location + "/match", value["match"], errors);
+		}
+
+		if (exists(value, "set")) {
+			obj.set = instantiateRoutingIpv4PoliciesRulesSet(location + "/set", value["set"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv4Policies(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRules(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingIpv4PoliciesRules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rules")) {
+			obj.rules = parseRules(location + "/rules", value["rules"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6PoliciesRulesMatchSource(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch6(value))
+					push(errors, [ location, "must be a valid IPv6 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv6RulesetsRulesSourceGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6PoliciesRulesMatchDestination(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch6(value))
+					push(errors, [ location, "must be a valid IPv6 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv6RulesetsRulesDestinationGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6PoliciesRulesMatch(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "source")) {
+			obj.source = instantiateRoutingIpv6PoliciesRulesMatchSource(location + "/source", value["source"], errors);
+		}
+
+		if (exists(value, "destination")) {
+			obj.destination = instantiateRoutingIpv6PoliciesRulesMatchDestination(location + "/destination", value["destination"], errors);
+		}
+
+		function parseProtocol(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				if (!(value in [ "all", "tcp", "udp", "tcp_udp", "icmpv6", "gre", "esp", "ah", "ospf", "vrrp", "sctp" ]))
+					push(errors, [ location, "must be one of \"all\", \"tcp\", \"udp\", \"tcp_udp\", \"icmpv6\", \"gre\", \"esp\", \"ah\", \"ospf\", \"vrrp\" or \"sctp\"" ]);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) in [ "int", "double" ]) {
+					if (value > 255)
+						push(errors, [ location, "must be lower than or equal to 255" ]);
+
+					if (value < 0)
+						push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+				}
+
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success == 0) {
+				if (length(verrors))
+					push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "protocol")) {
+			obj.protocol = parseProtocol(location + "/protocol", value["protocol"], errors);
+		}
+		else {
+			obj.protocol = "all";
+		}
+
+		function parseInboundInterface(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "inbound-interface")) {
+			obj.inbound_interface = parseInboundInterface(location + "/inbound-interface", value["inbound-interface"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6PoliciesRulesSetInterfaces(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseWeight(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "weight")) {
+			obj.weight = parseWeight(location + "/weight", value["weight"], errors);
+		}
+		else {
+			obj.weight = 1;
+		}
+
+		function parseBackup(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "backup")) {
+			obj.backup = parseBackup(location + "/backup", value["backup"], errors);
+		}
+		else {
+			obj.backup = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6PoliciesRulesSet(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) != "array")
+					push(errors, [ location, "must be of type array" ]);
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) == "string") {
+					if (length(value) > 0)
+						push(errors, [ location, "must be at most 0 characters long" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) > 0)
+						push(errors, [ location, "must not have more than 0 items" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant2(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseDscp(location, value, errors) {
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			if (exists(value, "dscp")) {
+				obj.dscp = parseDscp(location + "/dscp", value["dscp"], errors);
+			}
+			else {
+				push(errors, [ location, "is required" ]);
+			}
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) > 0)
+						push(errors, [ location, "must not have more than 0 items" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+
+			function parseNextHop(location, value, errors) {
+				if (type(value) == "string") {
+					if (length(value) > 0)
+						push(errors, [ location, "must be at most 0 characters long" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "next-hop")) {
+				obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant2(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success == 0) {
+		if (length(verrors))
+			push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateRoutingIpv6PoliciesRulesSetInterfaces(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interfaces")) {
+			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+
+		function parseSticky(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "sticky")) {
+			obj.sticky = parseSticky(location + "/sticky", value["sticky"], errors);
+		}
+		else {
+			obj.sticky = false;
+		}
+
+		function parseNextHop(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv6(value))
+					push(errors, [ location, "must be a valid IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "next-hop")) {
+			obj.next_hop = parseNextHop(location + "/next-hop", value["next-hop"], errors);
+		}
+
+		function parseDscp(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 63)
+					push(errors, [ location, "must be lower than or equal to 63" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dscp")) {
+			obj.dscp = parseDscp(location + "/dscp", value["dscp"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6PoliciesRules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseRuleNumber(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rule-number")) {
+			obj.rule_number = parseRuleNumber(location + "/rule-number", value["rule-number"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		if (exists(value, "match")) {
+			obj.match = instantiateRoutingIpv6PoliciesRulesMatch(location + "/match", value["match"], errors);
+		}
+
+		if (exists(value, "set")) {
+			obj.set = instantiateRoutingIpv6PoliciesRulesSet(location + "/set", value["set"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingIpv6Policies(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRules(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingIpv6PoliciesRules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rules")) {
+			obj.rules = parseRules(location + "/rules", value["rules"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingPrefixListsRules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "permit", "deny" ]))
+				push(errors, [ location, "must be one of \"permit\" or \"deny\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "action")) {
+			obj.action = parseAction(location + "/action", value["action"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePrefix(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "prefix")) {
+			obj.prefix = parsePrefix(location + "/prefix", value["prefix"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseGe(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 128)
+					push(errors, [ location, "must be lower than or equal to 128" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ge")) {
+			obj.ge = parseGe(location + "/ge", value["ge"], errors);
+		}
+
+		function parseLe(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 128)
+					push(errors, [ location, "must be lower than or equal to 128" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "le")) {
+			obj.le = parseLe(location + "/le", value["le"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingPrefixLists(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAddressFamily(location, value, errors) {
+				if (value != "ipv4")
+					push(errors, [ location, "must have value \"ipv4\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "address-family")) {
+				obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+			}
+
+			function parseRules(location, value, errors) {
+				if (type(value) == "array") {
+					function parseItem(location, value, errors) {
+						if (type(value) == "object") {
+							let obj = {};
+
+							function parsePrefix(location, value, errors) {
+								if (type(value) == "string") {
+									if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+										push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+									if (!matchUcCidr4(value))
+										push(errors, [ location, "must be a valid IPv4 CIDR" ]);
+
+								}
+
+								return value;
+							}
+
+							if (exists(value, "prefix")) {
+								obj.prefix = parsePrefix(location + "/prefix", value["prefix"], errors);
+							}
+
+							function parseGe(location, value, errors) {
+								if (type(value) in [ "int", "double" ]) {
+									if (value > 32)
+										push(errors, [ location, "must be lower than or equal to 32" ]);
+
+								}
+
+								return value;
+							}
+
+							if (exists(value, "ge")) {
+								obj.ge = parseGe(location + "/ge", value["ge"], errors);
+							}
+
+							function parseLe(location, value, errors) {
+								if (type(value) in [ "int", "double" ]) {
+									if (value > 32)
+										push(errors, [ location, "must be lower than or equal to 32" ]);
+
+								}
+
+								return value;
+							}
+
+							if (exists(value, "le")) {
+								obj.le = parseLe(location + "/le", value["le"], errors);
+							}
+
+							return obj;
+						}
+
+						return value;
+					}
+
+					return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+				}
+
+				return value;
+			}
+
+			if (exists(value, "rules")) {
+				obj.rules = parseRules(location + "/rules", value["rules"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAddressFamily(location, value, errors) {
+				if (value != "ipv6")
+					push(errors, [ location, "must have value \"ipv6\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "address-family")) {
+				obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+			}
+
+			function parseRules(location, value, errors) {
+				if (type(value) == "array") {
+					function parseItem(location, value, errors) {
+						if (type(value) == "object") {
+							let obj = {};
+
+							function parsePrefix(location, value, errors) {
+								if (type(value) == "string") {
+									if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+										push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+									if (!matchUcCidr6(value))
+										push(errors, [ location, "must be a valid IPv6 CIDR" ]);
+
+								}
+
+								return value;
+							}
+
+							if (exists(value, "prefix")) {
+								obj.prefix = parsePrefix(location + "/prefix", value["prefix"], errors);
+							}
+
+							return obj;
+						}
+
+						return value;
+					}
+
+					return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+				}
+
+				return value;
+			}
+
+			if (exists(value, "rules")) {
+				obj.rules = parseRules(location + "/rules", value["rules"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success != 1) {
+		if (length(verrors))
+			push(errors, [ location, "must match exactly one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseAddressFamily(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "ipv4", "ipv6" ]))
+				push(errors, [ location, "must be one of \"ipv4\" or \"ipv6\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-family")) {
+			obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRules(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateRoutingPrefixListsRules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rules")) {
+			obj.rules = parseRules(location + "/rules", value["rules"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingBgpNeighborsPeerParams(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddressFamily(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "ipv4-unicast", "ipv6-unicast" ]))
+				push(errors, [ location, "must be one of \"ipv4-unicast\" or \"ipv6-unicast\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-family")) {
+			obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseImport(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "import")) {
+			obj.import = parseImport(location + "/import", value["import"], errors);
+		}
+
+		function parseExport(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "export")) {
+			obj.export = parseExport(location + "/export", value["export"], errors);
+		}
+
+		function parseMaxPrefixes(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 4294967295)
+					push(errors, [ location, "must be lower than or equal to 4294967295" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "max-prefixes")) {
+			obj.max_prefixes = parseMaxPrefixes(location + "/max-prefixes", value["max-prefixes"], errors);
+		}
+
+		function parseNexthopSelf(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "nexthop-self")) {
+			obj.nexthop_self = parseNexthopSelf(location + "/nexthop-self", value["nexthop-self"], errors);
+		}
+		else {
+			obj.nexthop_self = false;
+		}
+
+		function parseSoftReconfig(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "soft-reconfig")) {
+			obj.soft_reconfig = parseSoftReconfig(location + "/soft-reconfig", value["soft-reconfig"], errors);
+		}
+		else {
+			obj.soft_reconfig = false;
+		}
+
+		function parseDefaultOriginate(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "default-originate")) {
+			obj.default_originate = parseDefaultOriginate(location + "/default-originate", value["default-originate"], errors);
+		}
+		else {
+			obj.default_originate = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingBgpNeighbors(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIp(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRemoteAs(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 4294967295)
+					push(errors, [ location, "must be lower than or equal to 4294967295" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "remote-as")) {
+			obj.remote_as = parseRemoteAs(location + "/remote-as", value["remote-as"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+		else {
+			obj.port = 179;
+		}
+
+		function parseUpdateSource(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "update-source")) {
+			obj.update_source = parseUpdateSource(location + "/update-source", value["update-source"], errors);
+		}
+
+		function parsePassive(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "passive")) {
+			obj.passive = parsePassive(location + "/passive", value["passive"], errors);
+		}
+		else {
+			obj.passive = false;
+		}
+
+		function parseEbgpMultihop(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ebgp-multihop")) {
+			obj.ebgp_multihop = parseEbgpMultihop(location + "/ebgp-multihop", value["ebgp-multihop"], errors);
+		}
+
+		function parsePassword(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[!-~]{1,80}$")))
+					push(errors, [ location, "must match regular expression /^[!-~]{1,80}$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "password")) {
+			obj.password = parsePassword(location + "/password", value["password"], errors);
+		}
+
+		function parseKeepalive(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "keepalive")) {
+			obj.keepalive = parseKeepalive(location + "/keepalive", value["keepalive"], errors);
+		}
+
+		function parseHoldTime(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				if (value != 0)
+					push(errors, [ location, "must have value 0" ]);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) in [ "int", "double" ]) {
+					if (value > 65535)
+						push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+					if (value < 3)
+						push(errors, [ location, "must be bigger than or equal to 3" ]);
+
+				}
+
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success == 0) {
+				if (length(verrors))
+					push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "hold-time")) {
+			obj.hold_time = parseHoldTime(location + "/hold-time", value["hold-time"], errors);
+		}
+
+		function parseAdvertisementInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 600)
+					push(errors, [ location, "must be lower than or equal to 600" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "advertisement-interval")) {
+			obj.advertisement_interval = parseAdvertisementInterval(location + "/advertisement-interval", value["advertisement-interval"], errors);
+		}
+
+		function parsePeerParams(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingBgpNeighborsPeerParams(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "peer-params")) {
+			obj.peer_params = parsePeerParams(location + "/peer-params", value["peer-params"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingBgpNetworks(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAddressFamily(location, value, errors) {
+				if (value != "ipv4-unicast")
+					push(errors, [ location, "must have value \"ipv4-unicast\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "address-family")) {
+				obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+			}
+
+			function parseNetwork(location, value, errors) {
+				if (type(value) == "string") {
+					if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+						push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+					if (!matchUcCidr4(value))
+						push(errors, [ location, "must be a valid IPv4 CIDR" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "network")) {
+				obj.network = parseNetwork(location + "/network", value["network"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseAddressFamily(location, value, errors) {
+				if (value != "ipv6-unicast")
+					push(errors, [ location, "must have value \"ipv6-unicast\"" ]);
+
+				return value;
+			}
+
+			if (exists(value, "address-family")) {
+				obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+			}
+
+			function parseNetwork(location, value, errors) {
+				if (type(value) == "string") {
+					if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+						push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+					if (!matchUcCidr6(value))
+						push(errors, [ location, "must be a valid IPv6 CIDR" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "network")) {
+				obj.network = parseNetwork(location + "/network", value["network"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success != 1) {
+		if (length(verrors))
+			push(errors, [ location, "must match exactly one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddressFamily(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "ipv4-unicast", "ipv6-unicast" ]))
+				push(errors, [ location, "must be one of \"ipv4-unicast\" or \"ipv6-unicast\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-family")) {
+			obj.address_family = parseAddressFamily(location + "/address-family", value["address-family"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseNetwork(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network")) {
+			obj.network = parseNetwork(location + "/network", value["network"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingBgpRedistribute(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseConnected(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "connected")) {
+			obj.connected = parseConnected(location + "/connected", value["connected"], errors);
+		}
+		else {
+			obj.connected = false;
+		}
+
+		function parseStatic(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "static")) {
+			obj.static = parseStatic(location + "/static", value["static"], errors);
+		}
+		else {
+			obj.static = false;
+		}
+
+		function parseOspf(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ospf")) {
+			obj.ospf = parseOspf(location + "/ospf", value["ospf"], errors);
+		}
+		else {
+			obj.ospf = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingBgp(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseLocalAs(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 4294967295)
+					push(errors, [ location, "must be lower than or equal to 4294967295" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-as")) {
+			obj.local_as = parseLocalAs(location + "/local-as", value["local-as"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseNeighbors(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingBgpNeighbors(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "neighbors")) {
+			obj.neighbors = parseNeighbors(location + "/neighbors", value["neighbors"], errors);
+		}
+
+		function parseNetworks(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingBgpNetworks(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "networks")) {
+			obj.networks = parseNetworks(location + "/networks", value["networks"], errors);
+		}
+
+		if (exists(value, "redistribute")) {
+			obj.redistribute = instantiateRoutingBgpRedistribute(location + "/redistribute", value["redistribute"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfAreas(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAreaId(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$")))
+					push(errors, [ location, "must match regular expression /^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "area-id")) {
+			obj.area_id = parseAreaId(location + "/area-id", value["area-id"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseAreaType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "normal", "stub", "nssa" ]))
+				push(errors, [ location, "must be one of \"normal\", \"stub\" or \"nssa\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "area-type")) {
+			obj.area_type = parseAreaType(location + "/area-type", value["area-type"], errors);
+		}
+		else {
+			obj.area_type = "normal";
+		}
+
+		function parseNoSummary(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "no-summary")) {
+			obj.no_summary = parseNoSummary(location + "/no-summary", value["no-summary"], errors);
+		}
+		else {
+			obj.no_summary = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfInterfacesAuthenticationPlaintext(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (value != "plaintext")
+				push(errors, [ location, "must have value \"plaintext\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "type")) {
+			obj.type = parseType(location + "/type", value["type"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePassword(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) > 8)
+					push(errors, [ location, "must be at most 8 characters long" ]);
+
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "password")) {
+			obj.password = parsePassword(location + "/password", value["password"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfInterfacesAuthenticationMd5(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (value != "md5")
+				push(errors, [ location, "must have value \"md5\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "type")) {
+			obj.type = parseType(location + "/type", value["type"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseKeyId(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key-id")) {
+			obj.key_id = parseKeyId(location + "/key-id", value["key-id"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) > 16)
+					push(errors, [ location, "must be at most 16 characters long" ]);
+
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key")) {
+			obj.key = parseKey(location + "/key", value["key"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfInterfacesAuthenticationHmacSha256(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (value != "hmac-sha-256")
+				push(errors, [ location, "must have value \"hmac-sha-256\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "type")) {
+			obj.type = parseType(location + "/type", value["type"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseKeyId(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key-id")) {
+			obj.key_id = parseKeyId(location + "/key-id", value["key-id"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) > 80)
+					push(errors, [ location, "must be at most 80 characters long" ]);
+
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key")) {
+			obj.key = parseKey(location + "/key", value["key"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfInterfacesAuthentication(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		value = instantiateRoutingOspfInterfacesAuthenticationPlaintext(location, value, errors);
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		value = instantiateRoutingOspfInterfacesAuthenticationMd5(location, value, errors);
+
+		return value;
+	}
+
+	function parseVariant2(location, value, errors) {
+		value = instantiateRoutingOspfInterfacesAuthenticationHmacSha256(location, value, errors);
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		if (type(vvalue) == "object" && type(tryval) == "object")
+			vvalue = { ...vvalue, ...tryval };
+		else
+			vvalue = tryval;
+
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		if (type(vvalue) == "object" && type(tryval) == "object")
+			vvalue = { ...vvalue, ...tryval };
+		else
+			vvalue = tryval;
+
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant2(location, value, tryerr);
+	if (!length(tryerr)) {
+		if (type(vvalue) == "object" && type(tryval) == "object")
+			vvalue = { ...vvalue, ...tryval };
+		else
+			vvalue = tryval;
+
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success != 1) {
+		if (length(verrors))
+			push(errors, [ location, "must match exactly one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	value = vvalue;
+
+	return value;
+}
+
+function instantiateRoutingOspfInterfaces(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseArea(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$")))
+					push(errors, [ location, "must match regular expression /^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "area")) {
+			obj.area = parseArea(location + "/area", value["area"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseCost(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "cost")) {
+			obj.cost = parseCost(location + "/cost", value["cost"], errors);
+		}
+
+		function parsePassive(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "passive")) {
+			obj.passive = parsePassive(location + "/passive", value["passive"], errors);
+		}
+		else {
+			obj.passive = false;
+		}
+
+		function parseNetworkType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "broadcast", "point-to-point", "non-broadcast", "point-to-multipoint" ]))
+				push(errors, [ location, "must be one of \"broadcast\", \"point-to-point\", \"non-broadcast\" or \"point-to-multipoint\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network-type")) {
+			obj.network_type = parseNetworkType(location + "/network-type", value["network-type"], errors);
+		}
+
+		function parsePriority(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "priority")) {
+			obj.priority = parsePriority(location + "/priority", value["priority"], errors);
+		}
+		else {
+			obj.priority = 1;
+		}
+
+		function parseHelloInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "hello-interval")) {
+			obj.hello_interval = parseHelloInterval(location + "/hello-interval", value["hello-interval"], errors);
+		}
+		else {
+			obj.hello_interval = 10;
+		}
+
+		function parseDeadInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dead-interval")) {
+			obj.dead_interval = parseDeadInterval(location + "/dead-interval", value["dead-interval"], errors);
+		}
+		else {
+			obj.dead_interval = 40;
+		}
+
+		if (exists(value, "authentication")) {
+			obj.authentication = instantiateRoutingOspfInterfacesAuthentication(location + "/authentication", value["authentication"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfRedistribute(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseConnected(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "connected")) {
+			obj.connected = parseConnected(location + "/connected", value["connected"], errors);
+		}
+		else {
+			obj.connected = false;
+		}
+
+		function parseStatic(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "static")) {
+			obj.static = parseStatic(location + "/static", value["static"], errors);
+		}
+		else {
+			obj.static = false;
+		}
+
+		function parseBgp(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "bgp")) {
+			obj.bgp = parseBgp(location + "/bgp", value["bgp"], errors);
+		}
+		else {
+			obj.bgp = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfDefaultRoute(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAdvertise(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "advertise")) {
+			obj.advertise = parseAdvertise(location + "/advertise", value["advertise"], errors);
+		}
+		else {
+			obj.advertise = false;
+		}
+
+		function parseAlways(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "always")) {
+			obj.always = parseAlways(location + "/always", value["always"], errors);
+		}
+		else {
+			obj.always = false;
+		}
+
+		function parseMetric(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 16777214)
+					push(errors, [ location, "must be lower than or equal to 16777214" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "metric")) {
+			obj.metric = parseMetric(location + "/metric", value["metric"], errors);
+		}
+
+		function parseMetricType(location, value, errors) {
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			if (!(value in [ 1, 2 ]))
+				push(errors, [ location, "must be one of 1 or 2" ]);
+
+			return value;
+		}
+
+		if (exists(value, "metric-type")) {
+			obj.metric_type = parseMetricType(location + "/metric-type", value["metric-type"], errors);
+		}
+		else {
+			obj.metric_type = 2;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspf(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAreas(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingOspfAreas(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "areas")) {
+			obj.areas = parseAreas(location + "/areas", value["areas"], errors);
+		}
+
+		function parseInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingOspfInterfaces(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interfaces")) {
+			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+
+		if (exists(value, "redistribute")) {
+			obj.redistribute = instantiateRoutingOspfRedistribute(location + "/redistribute", value["redistribute"], errors);
+		}
+
+		if (exists(value, "default-route")) {
+			obj.default_route = instantiateRoutingOspfDefaultRoute(location + "/default-route", value["default-route"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfv3Areas(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAreaId(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$")))
+					push(errors, [ location, "must match regular expression /^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "area-id")) {
+			obj.area_id = parseAreaId(location + "/area-id", value["area-id"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseAreaType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "normal", "stub", "nssa" ]))
+				push(errors, [ location, "must be one of \"normal\", \"stub\" or \"nssa\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "area-type")) {
+			obj.area_type = parseAreaType(location + "/area-type", value["area-type"], errors);
+		}
+		else {
+			obj.area_type = "normal";
+		}
+
+		function parseNoSummary(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "no-summary")) {
+			obj.no_summary = parseNoSummary(location + "/no-summary", value["no-summary"], errors);
+		}
+		else {
+			obj.no_summary = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfv3InterfacesAuthentication(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseKeyId(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key-id")) {
+			obj.key_id = parseKeyId(location + "/key-id", value["key-id"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseAlgorithm(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "hmac-sha-256" ]))
+				push(errors, [ location, "must be one of \"hmac-sha-256\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "algorithm")) {
+			obj.algorithm = parseAlgorithm(location + "/algorithm", value["algorithm"], errors);
+		}
+		else {
+			obj.algorithm = "hmac-sha-256";
+		}
+
+		function parseKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) > 80)
+					push(errors, [ location, "must be at most 80 characters long" ]);
+
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key")) {
+			obj.key = parseKey(location + "/key", value["key"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfv3Interfaces(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseArea(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$")))
+					push(errors, [ location, "must match regular expression /^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "area")) {
+			obj.area = parseArea(location + "/area", value["area"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseCost(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "cost")) {
+			obj.cost = parseCost(location + "/cost", value["cost"], errors);
+		}
+
+		function parsePassive(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "passive")) {
+			obj.passive = parsePassive(location + "/passive", value["passive"], errors);
+		}
+		else {
+			obj.passive = false;
+		}
+
+		function parseNetworkType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "broadcast", "point-to-point", "point-to-multipoint" ]))
+				push(errors, [ location, "must be one of \"broadcast\", \"point-to-point\" or \"point-to-multipoint\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network-type")) {
+			obj.network_type = parseNetworkType(location + "/network-type", value["network-type"], errors);
+		}
+
+		function parsePriority(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "priority")) {
+			obj.priority = parsePriority(location + "/priority", value["priority"], errors);
+		}
+		else {
+			obj.priority = 1;
+		}
+
+		function parseHelloInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "hello-interval")) {
+			obj.hello_interval = parseHelloInterval(location + "/hello-interval", value["hello-interval"], errors);
+		}
+		else {
+			obj.hello_interval = 10;
+		}
+
+		function parseDeadInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dead-interval")) {
+			obj.dead_interval = parseDeadInterval(location + "/dead-interval", value["dead-interval"], errors);
+		}
+		else {
+			obj.dead_interval = 40;
+		}
+
+		if (exists(value, "authentication")) {
+			obj.authentication = instantiateRoutingOspfv3InterfacesAuthentication(location + "/authentication", value["authentication"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfv3Redistribute(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseConnected(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "connected")) {
+			obj.connected = parseConnected(location + "/connected", value["connected"], errors);
+		}
+		else {
+			obj.connected = false;
+		}
+
+		function parseStatic(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "static")) {
+			obj.static = parseStatic(location + "/static", value["static"], errors);
+		}
+		else {
+			obj.static = false;
+		}
+
+		function parseBgp(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "bgp")) {
+			obj.bgp = parseBgp(location + "/bgp", value["bgp"], errors);
+		}
+		else {
+			obj.bgp = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfv3DefaultRoute(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAdvertise(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "advertise")) {
+			obj.advertise = parseAdvertise(location + "/advertise", value["advertise"], errors);
+		}
+		else {
+			obj.advertise = false;
+		}
+
+		function parseAlways(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "always")) {
+			obj.always = parseAlways(location + "/always", value["always"], errors);
+		}
+		else {
+			obj.always = false;
+		}
+
+		function parseMetric(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 16777214)
+					push(errors, [ location, "must be lower than or equal to 16777214" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "metric")) {
+			obj.metric = parseMetric(location + "/metric", value["metric"], errors);
+		}
+
+		function parseMetricType(location, value, errors) {
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			if (!(value in [ 1, 2 ]))
+				push(errors, [ location, "must be one of 1 or 2" ]);
+
+			return value;
+		}
+
+		if (exists(value, "metric-type")) {
+			obj.metric_type = parseMetricType(location + "/metric-type", value["metric-type"], errors);
+		}
+		else {
+			obj.metric_type = 2;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRoutingOspfv3(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAreas(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingOspfv3Areas(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "areas")) {
+			obj.areas = parseAreas(location + "/areas", value["areas"], errors);
+		}
+
+		function parseInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingOspfv3Interfaces(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interfaces")) {
+			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+
+		if (exists(value, "redistribute")) {
+			obj.redistribute = instantiateRoutingOspfv3Redistribute(location + "/redistribute", value["redistribute"], errors);
+		}
+
+		if (exists(value, "default-route")) {
+			obj.default_route = instantiateRoutingOspfv3DefaultRoute(location + "/default-route", value["default-route"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateRouting(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "static")) {
+			obj.static = instantiateRoutingStatic(location + "/static", value["static"], errors);
+		}
+
+		function parseIpv4Policies(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingIpv4Policies(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv4-policies")) {
+			obj.ipv4_policies = parseIpv4Policies(location + "/ipv4-policies", value["ipv4-policies"], errors);
+		}
+
+		function parseIpv6Policies(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingIpv6Policies(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv6-policies")) {
+			obj.ipv6_policies = parseIpv6Policies(location + "/ipv6-policies", value["ipv6-policies"], errors);
+		}
+
+		function parsePrefixLists(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateRoutingPrefixLists(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "prefix-lists")) {
+			obj.prefix_lists = parsePrefixLists(location + "/prefix-lists", value["prefix-lists"], errors);
+		}
+
+		if (exists(value, "bgp")) {
+			obj.bgp = instantiateRoutingBgp(location + "/bgp", value["bgp"], errors);
+		}
+
+		if (exists(value, "ospf")) {
+			obj.ospf = instantiateRoutingOspf(location + "/ospf", value["ospf"], errors);
+		}
+
+		if (exists(value, "ospfv3")) {
+			obj.ospfv3 = instantiateRoutingOspfv3(location + "/ospfv3", value["ospfv3"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function newUCentralState(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -15081,6 +19439,10 @@ function newUCentralState(location, value, errors) {
 
 		if (exists(value, "firewall")) {
 			obj.firewall = instantiateFirewall(location + "/firewall", value["firewall"], errors);
+		}
+
+		if (exists(value, "routing")) {
+			obj.routing = instantiateRouting(location + "/routing", value["routing"], errors);
 		}
 
 		return obj;

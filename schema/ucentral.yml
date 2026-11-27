@@ -60,3 +60,5 @@ properties:
     $ref: "https://ucentral.io/schema/v1/nat/"
   firewall:
     $ref: "https://ucentral.io/schema/v1/firewall/"
+  routing:
+    $ref: "https://ucentral.io/schema/v1/routing/"

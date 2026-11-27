@@ -1,0 +1,20 @@
+description: >-
+  Simple password, sent in clear. Deprecated: offers no real protection; kept for
+  legacy neighbors.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description:
+      This field must be set to plaintext.
+    type: string
+    const: plaintext
+  password:
+    description:
+      Password, at most 8 characters.
+    type: string
+    minLength: 1
+    maxLength: 8
+required:
+  - type
+  - password

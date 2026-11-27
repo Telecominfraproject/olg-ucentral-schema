@@ -1,0 +1,33 @@
+description: >-
+  Routing: static routes, policy routing, BGP and OSPF. Dynamic protocols use the
+  router ID from globals.router-id. Interfaces are referred to by the interface
+  name field or a tunnel name.
+type: object
+additionalProperties: false
+properties:
+  static:
+    $ref: "https://ucentral.io/schema/v1/routing/static/"
+  ipv4-policies:
+    description: >-
+      Policy routing for IPv4: choose where traffic goes by more than its destination.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ipv4-policies/"
+  ipv6-policies:
+    description:
+      Policy routing for IPv6.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ipv6-policies/"
+  prefix-lists:
+    description:
+      Named lists of networks, used to filter what BGP accepts and advertises.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/prefix-lists/"
+  bgp:
+    $ref: "https://ucentral.io/schema/v1/routing/bgp/"
+  ospf:
+    $ref: "https://ucentral.io/schema/v1/routing/ospf/"
+  ospfv3:
+    $ref: "https://ucentral.io/schema/v1/routing/ospfv3/"

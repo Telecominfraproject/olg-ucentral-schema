@@ -1,0 +1,21 @@
+description: >-
+  An IPv6 routing policy: rules that send matching traffic somewhere other than
+  its normal route. Rules are checked in ascending rule-number order and the first
+  match decides; traffic that matches no rule follows the normal routes.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Policy name.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  rules:
+    description:
+      Policy rules.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ipv6-policies/rules/"
+required:
+  - name
+  - rules

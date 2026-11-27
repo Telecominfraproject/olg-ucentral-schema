@@ -1,0 +1,27 @@
+description:
+  Keyed MD5 (RFC 2328). Deprecated in favour of HMAC-SHA (RFC 5709); kept for
+  legacy neighbors.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description:
+      This field must be set to md5.
+    type: string
+    const: md5
+  key-id:
+    description:
+      Key identifier.
+    type: integer
+    minimum: 1
+    maximum: 255
+  key:
+    description:
+      Key, at most 16 characters.
+    type: string
+    minLength: 1
+    maxLength: 16
+required:
+  - type
+  - key-id
+  - key

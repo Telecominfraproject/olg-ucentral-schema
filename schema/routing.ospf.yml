@@ -1,0 +1,21 @@
+description:
+  OSPF (OSPFv2, IPv4). Interfaces join areas through interfaces[].area.
+type: object
+additionalProperties: false
+properties:
+  areas:
+    description:
+      Area settings. An area needs an entry only to change its type.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ospf/areas/"
+  interfaces:
+    description:
+      Interfaces that run the protocol.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ospf/interfaces/"
+  redistribute:
+    $ref: "https://ucentral.io/schema/v1/routing/ospf/redistribute/"
+  default-route:
+    $ref: "https://ucentral.io/schema/v1/routing/ospf/default-route/"

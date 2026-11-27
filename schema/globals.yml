@@ -19,6 +19,15 @@ properties:
     format: uc-cidr6
     examples:
     - fdca:1234:4567::/48
+  router-id:
+    description:
+      Router ID that names this device to BGP and OSPF neighbors, written like
+      an IPv4 address. Used by every routing protocol. If left out, the routing
+      daemon picks one (typically the highest loopback or interface address).
+    type: string
+    format: ipv4
+    examples:
+    - 10.255.0.1
   wireless-multimedia:
     anyOf:
      - $ref: 'https://ucentral.io/schema/v1/globals/wireless-multimedia/table/'

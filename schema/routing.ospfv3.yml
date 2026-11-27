@@ -1,0 +1,21 @@
+description:
+  OSPFv3 (IPv6). Interfaces join areas through interfaces[].area.
+type: object
+additionalProperties: false
+properties:
+  areas:
+    description:
+      Area settings. An area needs an entry only to change its type.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ospfv3/areas/"
+  interfaces:
+    description:
+      Interfaces that run the protocol.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/ospfv3/interfaces/"
+  redistribute:
+    $ref: "https://ucentral.io/schema/v1/routing/ospfv3/redistribute/"
+  default-route:
+    $ref: "https://ucentral.io/schema/v1/routing/ospfv3/default-route/"

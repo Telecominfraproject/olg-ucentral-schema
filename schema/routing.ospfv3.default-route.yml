@@ -1,0 +1,30 @@
+description: >-
+  Advertise this gateway as the way out: a default route to the other routers.
+type: object
+additionalProperties: false
+properties:
+  advertise:
+    description:
+      Advertise a default route.
+    type: boolean
+    default: false
+  always:
+    description:
+      Advertise it even when this gateway has no default route itself. Otherwise it is
+      advertised only while one exists.
+    type: boolean
+    default: false
+  metric:
+    description:
+      Metric of the advertised route.
+    type: integer
+    minimum: 0
+    maximum: 16777214
+  metric-type:
+    description: >-
+      External metric type: 1 adds the internal cost, 2 does not.
+    type: integer
+    enum:
+      - 1
+      - 2
+    default: 2

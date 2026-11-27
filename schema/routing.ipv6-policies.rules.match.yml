@@ -1,0 +1,40 @@
+description:
+  Traffic this rule applies to. All conditions given must match; with none, every
+  packet matches. Same conditions as firewall rules.
+type: object
+additionalProperties: false
+properties:
+  source:
+    $ref: "https://ucentral.io/schema/v1/routing/ipv6-policies/rules/match/source/"
+  destination:
+    $ref: "https://ucentral.io/schema/v1/routing/ipv6-policies/rules/match/destination/"
+  protocol:
+    description:
+      Protocol to match, by name or IP protocol number. tcp_udp matches both TCP and
+      UDP.
+    anyOf:
+      - type: string
+        enum:
+          - all
+          - tcp
+          - udp
+          - tcp_udp
+          - icmpv6
+          - gre
+          - esp
+          - ah
+          - ospf
+          - vrrp
+          - sctp
+      - type: integer
+        minimum: 0
+        maximum: 255
+    default: all
+  inbound-interface:
+    description:
+      Match only traffic arriving on this interface or tunnel. An interface's name
+      field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot
+      check this; controllers should check it before sending, and renderers must
+      reject a configuration whose references do not resolve.
+    type: string
+    minLength: 1

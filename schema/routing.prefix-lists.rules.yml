@@ -1,0 +1,36 @@
+description:
+  One prefix-list rule. Without ge or le it matches exactly this network; ge and
+  le widen it to longer prefixes inside it.
+type: object
+additionalProperties: false
+properties:
+  action:
+    description:
+      permit or deny matching routes.
+    type: string
+    enum:
+      - permit
+      - deny
+  prefix:
+    description:
+      Network, as a CIDR block of the list's address family.
+    type: string
+    format: uc-cidr
+    pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+    examples:
+      - 203.0.113.0/24
+  ge:
+    description:
+      Also match prefixes at least this long.
+    type: integer
+    minimum: 0
+    maximum: 128
+  le:
+    description:
+      Also match prefixes at most this long. Must not be less than ge. Must not be less than ge.
+    type: integer
+    minimum: 0
+    maximum: 128
+required:
+  - action
+  - prefix

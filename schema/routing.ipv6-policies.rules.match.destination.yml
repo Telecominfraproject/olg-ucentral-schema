@@ -1,0 +1,23 @@
+description:
+  Destination conditions.
+type: object
+additionalProperties: false
+properties:
+  address:
+    description:
+      Destination IPv6 address, CIDR block or range (start-end), optionally negated
+      with a leading !.
+    type: string
+    format: uc-ipmatch6
+  port:
+    description:
+      Destination port or port range (start-end). Needs protocol tcp, udp, tcp_udp or
+      sctp; renderers must reject a port with no protocol or any other protocol.
+    type:
+      - integer
+      - string
+    minimum: 0
+    maximum: 65535
+    format: uc-portrange
+  group:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv6-rulesets/rules/destination/group/"

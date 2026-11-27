@@ -1,0 +1,34 @@
+description:
+  A network this gateway advertises in BGP.
+type: object
+additionalProperties: false
+properties:
+  address-family:
+    description:
+      Address family.
+    type: string
+    enum:
+      - ipv4-unicast
+      - ipv6-unicast
+  network:
+    description:
+      Network, as a CIDR block.
+    type: string
+    format: uc-cidr
+    pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+required:
+  - address-family
+  - network
+oneOf:
+  - properties:
+      address-family:
+        const: ipv4-unicast
+      network:
+        format: uc-cidr4
+        pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+  - properties:
+      address-family:
+        const: ipv6-unicast
+      network:
+        format: uc-cidr6
+        pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
