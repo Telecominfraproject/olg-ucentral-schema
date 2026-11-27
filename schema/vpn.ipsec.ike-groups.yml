@@ -1,0 +1,50 @@
+description:
+  An IKE (phase 1) profile.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Profile name, referred to by connections.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  key-exchange:
+    description:
+      IKE version. ikev1 is deprecated (RFC 9395) and kept only for legacy peers.
+    type: string
+    enum:
+      - ikev2
+      - ikev1
+    default: ikev2
+  lifetime:
+    description:
+      IKE SA lifetime in seconds before rekeying.
+    type: integer
+    minimum: 60
+    maximum: 86400
+    default: 28800
+  proposal:
+    description:
+      Accepted algorithm combinations, in order of preference.
+    type: array
+    minItems: 1
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/ike-groups/proposal/"
+    default:
+      - encryption: aes256gcm128
+        hash: sha256
+        dh-group: 19
+  dead-peer-detection:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/ike-groups/dead-peer-detection/"
+  close-action:
+    description: >-
+      What to do when the peer closes the connection: nothing, start it again at once,
+      or hold it and start it again when traffic needs it.
+    type: string
+    enum:
+      - none
+      - start
+      - hold
+    default: none
+required:
+  - name

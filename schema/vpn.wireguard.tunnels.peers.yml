@@ -1,0 +1,57 @@
+description:
+  A peer at the other end of a WireGuard tunnel.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Peer name, unique within the tunnel.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  public-key:
+    description:
+      The peer's public key (base64, 44 characters).
+    type: string
+    pattern: "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+  preshared-key:
+    description:
+      Optional extra symmetric key shared with this peer (base64, 44 characters).
+    type: string
+    pattern: "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+  endpoint-host:
+    description:
+      Where to reach the peer, as a hostname or IP address. Leave out for a peer that
+      connects in.
+    type: string
+    format: uc-host
+  endpoint-port:
+    description:
+      The peer's UDP port.
+    type: integer
+    minimum: 1
+    maximum: 65535
+  allowed-ips:
+    description:
+      Networks reached through this peer. Traffic to them is sent to this peer, and
+      only these source addresses are accepted from it.
+    type: array
+    items:
+      type: string
+      format: uc-cidr
+      pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+  persistent-keepalive:
+    description:
+      Seconds between keepalive packets; 0 or absent means none. 25 keeps a tunnel
+      open through NAT.
+    type: integer
+    minimum: 0
+    maximum: 65535
+  route-allowed-ips:
+    description:
+      Add routes to allowed-ips through this tunnel automatically. Otherwise routes
+      come from the routing configuration.
+    type: boolean
+    default: false
+required:
+  - name
+  - public-key

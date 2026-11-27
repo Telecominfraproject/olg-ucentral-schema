@@ -12487,6 +12487,1906 @@ function instantiateNat(location, value, errors) {
 	return value;
 }
 
+function instantiateVpnIpsecIkeGroupsProposal(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseEncryption(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "aes128", "aes256", "aes128gcm128", "aes256gcm128", "aes128ccm128", "aes256ccm128", "chacha20poly1305", "3des" ]))
+				push(errors, [ location, "must be one of \"aes128\", \"aes256\", \"aes128gcm128\", \"aes256gcm128\", \"aes128ccm128\", \"aes256ccm128\", \"chacha20poly1305\" or \"3des\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "encryption")) {
+			obj.encryption = parseEncryption(location + "/encryption", value["encryption"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseHash(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "sha256", "sha384", "sha512", "sha1" ]))
+				push(errors, [ location, "must be one of \"sha256\", \"sha384\", \"sha512\" or \"sha1\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "hash")) {
+			obj.hash = parseHash(location + "/hash", value["hash"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDhGroup(location, value, errors) {
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			if (!(value in [ 14, 15, 16, 17, 18, 19, 20, 21, 25, 26, 27, 28, 29, 30, 31, 1, 2, 5, 22, 23, 24 ]))
+				push(errors, [ location, "must be one of 14, 15, 16, 17, 18, 19, 20, 21, 25, 26, 27, 28, 29, 30, 31, 1, 2, 5, 22, 23 or 24" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dh-group")) {
+			obj.dh_group = parseDhGroup(location + "/dh-group", value["dh-group"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecIkeGroupsDeadPeerDetection(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "restart", "clear", "hold", "none" ]))
+				push(errors, [ location, "must be one of \"restart\", \"clear\", \"hold\" or \"none\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "action")) {
+			obj.action = parseAction(location + "/action", value["action"], errors);
+		}
+		else {
+			obj.action = "restart";
+		}
+
+		function parseInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 86400)
+					push(errors, [ location, "must be lower than or equal to 86400" ]);
+
+				if (value < 2)
+					push(errors, [ location, "must be bigger than or equal to 2" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interval")) {
+			obj.interval = parseInterval(location + "/interval", value["interval"], errors);
+		}
+		else {
+			obj.interval = 30;
+		}
+
+		function parseTimeout(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 86400)
+					push(errors, [ location, "must be lower than or equal to 86400" ]);
+
+				if (value < 2)
+					push(errors, [ location, "must be bigger than or equal to 2" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "timeout")) {
+			obj.timeout = parseTimeout(location + "/timeout", value["timeout"], errors);
+		}
+		else {
+			obj.timeout = 120;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecIkeGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseKeyExchange(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "ikev2", "ikev1" ]))
+				push(errors, [ location, "must be one of \"ikev2\" or \"ikev1\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "key-exchange")) {
+			obj.key_exchange = parseKeyExchange(location + "/key-exchange", value["key-exchange"], errors);
+		}
+		else {
+			obj.key_exchange = "ikev2";
+		}
+
+		function parseLifetime(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 86400)
+					push(errors, [ location, "must be lower than or equal to 86400" ]);
+
+				if (value < 60)
+					push(errors, [ location, "must be bigger than or equal to 60" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "lifetime")) {
+			obj.lifetime = parseLifetime(location + "/lifetime", value["lifetime"], errors);
+		}
+		else {
+			obj.lifetime = 28800;
+		}
+
+		function parseProposal(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateVpnIpsecIkeGroupsProposal(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "proposal")) {
+			obj.proposal = parseProposal(location + "/proposal", value["proposal"], errors);
+		}
+		else {
+			obj.proposal = [ { "encryption": "aes256gcm128", "hash": "sha256", "dh-group": 19 } ];
+		}
+
+		if (exists(value, "dead-peer-detection")) {
+			obj.dead_peer_detection = instantiateVpnIpsecIkeGroupsDeadPeerDetection(location + "/dead-peer-detection", value["dead-peer-detection"], errors);
+		}
+
+		function parseCloseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "none", "start", "hold" ]))
+				push(errors, [ location, "must be one of \"none\", \"start\" or \"hold\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "close-action")) {
+			obj.close_action = parseCloseAction(location + "/close-action", value["close-action"], errors);
+		}
+		else {
+			obj.close_action = "none";
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecEspGroupsProposal(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseEncryption(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "aes128", "aes256", "aes128gcm128", "aes256gcm128", "aes128ccm128", "aes256ccm128", "chacha20poly1305", "3des" ]))
+				push(errors, [ location, "must be one of \"aes128\", \"aes256\", \"aes128gcm128\", \"aes256gcm128\", \"aes128ccm128\", \"aes256ccm128\", \"chacha20poly1305\" or \"3des\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "encryption")) {
+			obj.encryption = parseEncryption(location + "/encryption", value["encryption"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseHash(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "sha256", "sha384", "sha512", "sha1" ]))
+				push(errors, [ location, "must be one of \"sha256\", \"sha384\", \"sha512\" or \"sha1\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "hash")) {
+			obj.hash = parseHash(location + "/hash", value["hash"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecEspGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "tunnel", "transport" ]))
+				push(errors, [ location, "must be one of \"tunnel\" or \"transport\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mode")) {
+			obj.mode = parseMode(location + "/mode", value["mode"], errors);
+		}
+		else {
+			obj.mode = "tunnel";
+		}
+
+		function parseLifetime(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 86400)
+					push(errors, [ location, "must be lower than or equal to 86400" ]);
+
+				if (value < 30)
+					push(errors, [ location, "must be bigger than or equal to 30" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "lifetime")) {
+			obj.lifetime = parseLifetime(location + "/lifetime", value["lifetime"], errors);
+		}
+		else {
+			obj.lifetime = 3600;
+		}
+
+		function parsePfs(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "pfs")) {
+			obj.pfs = parsePfs(location + "/pfs", value["pfs"], errors);
+		}
+		else {
+			obj.pfs = true;
+		}
+
+		function parseProposal(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateVpnIpsecEspGroupsProposal(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "proposal")) {
+			obj.proposal = parseProposal(location + "/proposal", value["proposal"], errors);
+		}
+		else {
+			obj.proposal = [ { "encryption": "aes256gcm128", "hash": "sha256" } ];
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecRemoteAccessPools(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePrefix(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "prefix")) {
+			obj.prefix = parsePrefix(location + "/prefix", value["prefix"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseNameServer(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIp(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name-server")) {
+			obj.name_server = parseNameServer(location + "/name-server", value["name-server"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecRemoteAccessConnectionsAuthentication(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseClientMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "eap-mschapv2", "eap-tls", "x509", "eap-radius" ]))
+				push(errors, [ location, "must be one of \"eap-mschapv2\", \"eap-tls\", \"x509\" or \"eap-radius\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "client-mode")) {
+			obj.client_mode = parseClientMode(location + "/client-mode", value["client-mode"], errors);
+		}
+		else {
+			obj.client_mode = "eap-mschapv2";
+		}
+
+		function parseLocalId(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-id")) {
+			obj.local_id = parseLocalId(location + "/local-id", value["local-id"], errors);
+		}
+
+		function parseUseLocalCertificates(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "use-local-certificates")) {
+			obj.use_local_certificates = parseUseLocalCertificates(location + "/use-local-certificates", value["use-local-certificates"], errors);
+		}
+		else {
+			obj.use_local_certificates = false;
+		}
+
+		function parseCaCertificate(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcBase64(value))
+					push(errors, [ location, "must be a valid base64 encoded data" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ca-certificate")) {
+			obj.ca_certificate = parseCaCertificate(location + "/ca-certificate", value["ca-certificate"], errors);
+		}
+
+		function parseCertificate(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcBase64(value))
+					push(errors, [ location, "must be a valid base64 encoded data" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "certificate")) {
+			obj.certificate = parseCertificate(location + "/certificate", value["certificate"], errors);
+		}
+
+		function parsePrivateKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcBase64(value))
+					push(errors, [ location, "must be a valid base64 encoded data" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "private-key")) {
+			obj.private_key = parsePrivateKey(location + "/private-key", value["private-key"], errors);
+		}
+
+		function parsePrivateKeyPassword(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "private-key-password")) {
+			obj.private_key_password = parsePrivateKeyPassword(location + "/private-key-password", value["private-key-password"], errors);
+		}
+
+		if (exists(value, "radius")) {
+			obj.radius = instantiateInterfaceSsidRadiusServer(location + "/radius", value["radius"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecRemoteAccessConnections(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseLocalAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIp(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-address")) {
+			obj.local_address = parseLocalAddress(location + "/local-address", value["local-address"], errors);
+		}
+
+		function parseRemoteAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIp(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "remote-address")) {
+			obj.remote_address = parseRemoteAddress(location + "/remote-address", value["remote-address"], errors);
+		}
+
+		function parseRemoteId(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "remote-id")) {
+			obj.remote_id = parseRemoteId(location + "/remote-id", value["remote-id"], errors);
+		}
+
+		function parseIkeGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ike-group")) {
+			obj.ike_group = parseIkeGroup(location + "/ike-group", value["ike-group"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseEspGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "esp-group")) {
+			obj.esp_group = parseEspGroup(location + "/esp-group", value["esp-group"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePool(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "pool")) {
+			obj.pool = parsePool(location + "/pool", value["pool"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		if (exists(value, "authentication")) {
+			obj.authentication = instantiateVpnIpsecRemoteAccessConnectionsAuthentication(location + "/authentication", value["authentication"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecRemoteAccess(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parsePools(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnIpsecRemoteAccessPools(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "pools")) {
+			obj.pools = parsePools(location + "/pools", value["pools"], errors);
+		}
+
+		function parseConnections(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnIpsecRemoteAccessConnections(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "connections")) {
+			obj.connections = parseConnections(location + "/connections", value["connections"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSitePeersAuthenticationPreSharedKey(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (value != "pre-shared-key")
+				push(errors, [ location, "must have value \"pre-shared-key\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mode")) {
+			obj.mode = parseMode(location + "/mode", value["mode"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePreSharedKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 8)
+					push(errors, [ location, "must be at least 8 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "pre-shared-key")) {
+			obj.pre_shared_key = parsePreSharedKey(location + "/pre-shared-key", value["pre-shared-key"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSitePeersAuthenticationCertificate(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (value != "certificate")
+				push(errors, [ location, "must have value \"certificate\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mode")) {
+			obj.mode = parseMode(location + "/mode", value["mode"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseUseLocalCertificates(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "use-local-certificates")) {
+			obj.use_local_certificates = parseUseLocalCertificates(location + "/use-local-certificates", value["use-local-certificates"], errors);
+		}
+		else {
+			obj.use_local_certificates = false;
+		}
+
+		function parseCaCertificate(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcBase64(value))
+					push(errors, [ location, "must be a valid base64 encoded data" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ca-certificate")) {
+			obj.ca_certificate = parseCaCertificate(location + "/ca-certificate", value["ca-certificate"], errors);
+		}
+
+		function parseCertificate(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcBase64(value))
+					push(errors, [ location, "must be a valid base64 encoded data" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "certificate")) {
+			obj.certificate = parseCertificate(location + "/certificate", value["certificate"], errors);
+		}
+
+		function parsePrivateKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcBase64(value))
+					push(errors, [ location, "must be a valid base64 encoded data" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "private-key")) {
+			obj.private_key = parsePrivateKey(location + "/private-key", value["private-key"], errors);
+		}
+
+		function parsePrivateKeyPassword(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "private-key-password")) {
+			obj.private_key_password = parsePrivateKeyPassword(location + "/private-key-password", value["private-key-password"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSitePeersAuthentication(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		value = instantiateVpnIpsecSiteToSitePeersAuthenticationPreSharedKey(location, value, errors);
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		value = instantiateVpnIpsecSiteToSitePeersAuthenticationCertificate(location, value, errors);
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		if (type(vvalue) == "object" && type(tryval) == "object")
+			vvalue = { ...vvalue, ...tryval };
+		else
+			vvalue = tryval;
+
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		if (type(vvalue) == "object" && type(tryval) == "object")
+			vvalue = { ...vvalue, ...tryval };
+		else
+			vvalue = tryval;
+
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success != 1) {
+		if (length(verrors))
+			push(errors, [ location, "must match exactly one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	value = vvalue;
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSitePeersTunnels(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseLocalPrefix(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-prefix")) {
+			obj.local_prefix = parseLocalPrefix(location + "/local-prefix", value["local-prefix"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRemotePrefix(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+					push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+				if (!matchUcCidr(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "remote-prefix")) {
+			obj.remote_prefix = parseRemotePrefix(location + "/remote-prefix", value["remote-prefix"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseEspGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "esp-group")) {
+			obj.esp_group = parseEspGroup(location + "/esp-group", value["esp-group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSitePeersInterface(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]{0,14}$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]{0,14}$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseAddresses(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+							push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+						if (!matchUcCidr(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "addresses")) {
+			obj.addresses = parseAddresses(location + "/addresses", value["addresses"], errors);
+		}
+
+		function parseMtu(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 1500)
+					push(errors, [ location, "must be lower than or equal to 1500" ]);
+
+				if (value < 1280)
+					push(errors, [ location, "must be bigger than or equal to 1280" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mtu")) {
+			obj.mtu = parseMtu(location + "/mtu", value["mtu"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSitePeers(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRemoteAddress(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) == "string") {
+					if (!matchUcHost(value))
+						push(errors, [ location, "must be a valid hostname or IP address" ]);
+
+				}
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (value != "any")
+					push(errors, [ location, "must have value \"any\"" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success == 0) {
+				if (length(verrors))
+					push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "remote-address")) {
+			obj.remote_address = parseRemoteAddress(location + "/remote-address", value["remote-address"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseLocalAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIp(value))
+					push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-address")) {
+			obj.local_address = parseLocalAddress(location + "/local-address", value["local-address"], errors);
+		}
+
+		function parseLocalId(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-id")) {
+			obj.local_id = parseLocalId(location + "/local-id", value["local-id"], errors);
+		}
+
+		function parseRemoteId(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "remote-id")) {
+			obj.remote_id = parseRemoteId(location + "/remote-id", value["remote-id"], errors);
+		}
+
+		if (exists(value, "authentication")) {
+			obj.authentication = instantiateVpnIpsecSiteToSitePeersAuthentication(location + "/authentication", value["authentication"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseIkeGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ike-group")) {
+			obj.ike_group = parseIkeGroup(location + "/ike-group", value["ike-group"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseEspGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "esp-group")) {
+			obj.esp_group = parseEspGroup(location + "/esp-group", value["esp-group"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseConnectionType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "initiate", "respond", "on-demand" ]))
+				push(errors, [ location, "must be one of \"initiate\", \"respond\" or \"on-demand\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "connection-type")) {
+			obj.connection_type = parseConnectionType(location + "/connection-type", value["connection-type"], errors);
+		}
+		else {
+			obj.connection_type = "initiate";
+		}
+
+		function parseTunnels(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateVpnIpsecSiteToSitePeersTunnels(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "tunnels")) {
+			obj.tunnels = parseTunnels(location + "/tunnels", value["tunnels"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		if (exists(value, "interface")) {
+			obj.interface = instantiateVpnIpsecSiteToSitePeersInterface(location + "/interface", value["interface"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecSiteToSite(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parsePeers(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnIpsecSiteToSitePeers(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "peers")) {
+			obj.peers = parsePeers(location + "/peers", value["peers"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsecUsers(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseUserName(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "user-name")) {
+			obj.user_name = parseUserName(location + "/user-name", value["user-name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePassword(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "password")) {
+			obj.password = parsePassword(location + "/password", value["password"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnIpsec(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseIkeGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnIpsecIkeGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ike-groups")) {
+			obj.ike_groups = parseIkeGroups(location + "/ike-groups", value["ike-groups"], errors);
+		}
+
+		function parseEspGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnIpsecEspGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "esp-groups")) {
+			obj.esp_groups = parseEspGroups(location + "/esp-groups", value["esp-groups"], errors);
+		}
+
+		if (exists(value, "remote-access")) {
+			obj.remote_access = instantiateVpnIpsecRemoteAccess(location + "/remote-access", value["remote-access"], errors);
+		}
+
+		if (exists(value, "site-to-site")) {
+			obj.site_to_site = instantiateVpnIpsecSiteToSite(location + "/site-to-site", value["site-to-site"], errors);
+		}
+
+		function parseUsers(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnIpsecUsers(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "users")) {
+			obj.users = parseUsers(location + "/users", value["users"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnWireguardTunnelsPeers(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePublicKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "public-key")) {
+			obj.public_key = parsePublicKey(location + "/public-key", value["public-key"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePresharedKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "preshared-key")) {
+			obj.preshared_key = parsePresharedKey(location + "/preshared-key", value["preshared-key"], errors);
+		}
+
+		function parseEndpointHost(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcHost(value))
+					push(errors, [ location, "must be a valid hostname or IP address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "endpoint-host")) {
+			obj.endpoint_host = parseEndpointHost(location + "/endpoint-host", value["endpoint-host"], errors);
+		}
+
+		function parseEndpointPort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "endpoint-port")) {
+			obj.endpoint_port = parseEndpointPort(location + "/endpoint-port", value["endpoint-port"], errors);
+		}
+
+		function parseAllowedIps(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+							push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+						if (!matchUcCidr(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "allowed-ips")) {
+			obj.allowed_ips = parseAllowedIps(location + "/allowed-ips", value["allowed-ips"], errors);
+		}
+
+		function parsePersistentKeepalive(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "persistent-keepalive")) {
+			obj.persistent_keepalive = parsePersistentKeepalive(location + "/persistent-keepalive", value["persistent-keepalive"], errors);
+		}
+
+		function parseRouteAllowedIps(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "route-allowed-ips")) {
+			obj.route_allowed_ips = parseRouteAllowedIps(location + "/route-allowed-ips", value["route-allowed-ips"], errors);
+		}
+		else {
+			obj.route_allowed_ips = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnWireguardTunnels(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]{0,14}$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]{0,14}$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePrivateKey(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "private-key")) {
+			obj.private_key = parsePrivateKey(location + "/private-key", value["private-key"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseListenPort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "listen-port")) {
+			obj.listen_port = parseListenPort(location + "/listen-port", value["listen-port"], errors);
+		}
+
+		function parseAddresses(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+							push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+						if (!matchUcCidr(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "addresses")) {
+			obj.addresses = parseAddresses(location + "/addresses", value["addresses"], errors);
+		}
+
+		function parseMtu(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 1500)
+					push(errors, [ location, "must be lower than or equal to 1500" ]);
+
+				if (value < 1280)
+					push(errors, [ location, "must be bigger than or equal to 1280" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mtu")) {
+			obj.mtu = parseMtu(location + "/mtu", value["mtu"], errors);
+		}
+
+		function parsePeers(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnWireguardTunnelsPeers(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "peers")) {
+			obj.peers = parsePeers(location + "/peers", value["peers"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpnWireguard(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseTunnels(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateVpnWireguardTunnels(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "tunnels")) {
+			obj.tunnels = parseTunnels(location + "/tunnels", value["tunnels"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateVpn(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "ipsec")) {
+			obj.ipsec = instantiateVpnIpsec(location + "/ipsec", value["ipsec"], errors);
+		}
+
+		if (exists(value, "wireguard")) {
+			obj.wireguard = instantiateVpnWireguard(location + "/wireguard", value["wireguard"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function newUCentralState(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -12612,6 +14512,10 @@ function newUCentralState(location, value, errors) {
 
 		if (exists(value, "nat")) {
 			obj.nat = instantiateNat(location + "/nat", value["nat"], errors);
+		}
+
+		if (exists(value, "vpn")) {
+			obj.vpn = instantiateVpn(location + "/vpn", value["vpn"], errors);
 		}
 
 		return obj;

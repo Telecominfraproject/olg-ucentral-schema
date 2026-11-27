@@ -58,6 +58,9 @@
         },
         "nat": {
             "$ref": "#/$defs/nat"
+        },
+        "vpn": {
+            "$ref": "#/$defs/vpn"
         }
     },
     "$defs": {
@@ -4371,6 +4374,718 @@
                             }
                         }
                     }
+                }
+            }
+        },
+        "vpn.ipsec.ike-groups.proposal": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "encryption": {
+                    "type": "string",
+                    "enum": [
+                        "aes128",
+                        "aes256",
+                        "aes128gcm128",
+                        "aes256gcm128",
+                        "aes128ccm128",
+                        "aes256ccm128",
+                        "chacha20poly1305",
+                        "3des"
+                    ]
+                },
+                "hash": {
+                    "type": "string",
+                    "enum": [
+                        "sha256",
+                        "sha384",
+                        "sha512",
+                        "sha1"
+                    ]
+                },
+                "dh-group": {
+                    "type": "integer",
+                    "enum": [
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        1,
+                        2,
+                        5,
+                        22,
+                        23,
+                        24
+                    ]
+                }
+            },
+            "required": [
+                "encryption",
+                "hash",
+                "dh-group"
+            ]
+        },
+        "vpn.ipsec.ike-groups.dead-peer-detection": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "restart",
+                        "clear",
+                        "hold",
+                        "none"
+                    ],
+                    "default": "restart"
+                },
+                "interval": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 86400,
+                    "default": 30
+                },
+                "timeout": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 86400,
+                    "default": 120
+                }
+            }
+        },
+        "vpn.ipsec.ike-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "key-exchange": {
+                    "type": "string",
+                    "enum": [
+                        "ikev2",
+                        "ikev1"
+                    ],
+                    "default": "ikev2"
+                },
+                "lifetime": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 86400,
+                    "default": 28800
+                },
+                "proposal": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.ike-groups.proposal"
+                    },
+                    "default": [
+                        {
+                            "encryption": "aes256gcm128",
+                            "hash": "sha256",
+                            "dh-group": 19
+                        }
+                    ]
+                },
+                "dead-peer-detection": {
+                    "$ref": "#/$defs/vpn.ipsec.ike-groups.dead-peer-detection"
+                },
+                "close-action": {
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "start",
+                        "hold"
+                    ],
+                    "default": "none"
+                }
+            },
+            "required": [
+                "name"
+            ]
+        },
+        "vpn.ipsec.esp-groups.proposal": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "encryption": {
+                    "type": "string",
+                    "enum": [
+                        "aes128",
+                        "aes256",
+                        "aes128gcm128",
+                        "aes256gcm128",
+                        "aes128ccm128",
+                        "aes256ccm128",
+                        "chacha20poly1305",
+                        "3des"
+                    ]
+                },
+                "hash": {
+                    "type": "string",
+                    "enum": [
+                        "sha256",
+                        "sha384",
+                        "sha512",
+                        "sha1"
+                    ]
+                }
+            },
+            "required": [
+                "encryption"
+            ]
+        },
+        "vpn.ipsec.esp-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "mode": {
+                    "type": "string",
+                    "enum": [
+                        "tunnel",
+                        "transport"
+                    ],
+                    "default": "tunnel"
+                },
+                "lifetime": {
+                    "type": "integer",
+                    "minimum": 30,
+                    "maximum": 86400,
+                    "default": 3600
+                },
+                "pfs": {
+                    "type": "boolean",
+                    "default": true
+                },
+                "proposal": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.esp-groups.proposal"
+                    },
+                    "default": [
+                        {
+                            "encryption": "aes256gcm128",
+                            "hash": "sha256"
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "name"
+            ]
+        },
+        "vpn.ipsec.remote-access.pools": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "prefix": {
+                    "type": "string",
+                    "format": "uc-cidr",
+                    "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+                    "examples": [
+                        "10.99.0.0/24"
+                    ]
+                },
+                "name-server": {
+                    "type": "string",
+                    "format": "uc-ip"
+                }
+            },
+            "required": [
+                "name",
+                "prefix"
+            ]
+        },
+        "vpn.ipsec.remote-access.connections.authentication": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "client-mode": {
+                    "type": "string",
+                    "enum": [
+                        "eap-mschapv2",
+                        "eap-tls",
+                        "x509",
+                        "eap-radius"
+                    ],
+                    "default": "eap-mschapv2"
+                },
+                "local-id": {
+                    "type": "string"
+                },
+                "use-local-certificates": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "ca-certificate": {
+                    "type": "string",
+                    "format": "uc-base64"
+                },
+                "certificate": {
+                    "type": "string",
+                    "format": "uc-base64"
+                },
+                "private-key": {
+                    "type": "string",
+                    "format": "uc-base64"
+                },
+                "private-key-password": {
+                    "type": "string"
+                },
+                "radius": {
+                    "$ref": "#/$defs/interface.ssid.radius.server"
+                }
+            }
+        },
+        "vpn.ipsec.remote-access.connections": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "local-address": {
+                    "type": "string",
+                    "format": "uc-ip"
+                },
+                "remote-address": {
+                    "type": "string",
+                    "format": "uc-ip"
+                },
+                "remote-id": {
+                    "type": "string"
+                },
+                "ike-group": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "esp-group": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "pool": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "authentication": {
+                    "$ref": "#/$defs/vpn.ipsec.remote-access.connections.authentication"
+                }
+            },
+            "required": [
+                "name",
+                "ike-group",
+                "esp-group",
+                "pool",
+                "authentication"
+            ]
+        },
+        "vpn.ipsec.remote-access": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "pools": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.remote-access.pools"
+                    }
+                },
+                "connections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.remote-access.connections"
+                    }
+                }
+            }
+        },
+        "vpn.ipsec.site-to-site.peers.authentication.pre-shared-key": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "const": "pre-shared-key"
+                },
+                "pre-shared-key": {
+                    "type": "string",
+                    "minLength": 8
+                }
+            },
+            "required": [
+                "mode",
+                "pre-shared-key"
+            ]
+        },
+        "vpn.ipsec.site-to-site.peers.authentication.certificate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "mode": {
+                    "type": "string",
+                    "const": "certificate"
+                },
+                "use-local-certificates": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "ca-certificate": {
+                    "type": "string",
+                    "format": "uc-base64"
+                },
+                "certificate": {
+                    "type": "string",
+                    "format": "uc-base64"
+                },
+                "private-key": {
+                    "type": "string",
+                    "format": "uc-base64"
+                },
+                "private-key-password": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "mode"
+            ]
+        },
+        "vpn.ipsec.site-to-site.peers.authentication": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/vpn.ipsec.site-to-site.peers.authentication.pre-shared-key"
+                },
+                {
+                    "$ref": "#/$defs/vpn.ipsec.site-to-site.peers.authentication.certificate"
+                }
+            ]
+        },
+        "vpn.ipsec.site-to-site.peers.tunnels": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "local-prefix": {
+                    "type": "string",
+                    "format": "uc-cidr",
+                    "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+                    "examples": [
+                        "10.2.0.0/24"
+                    ]
+                },
+                "remote-prefix": {
+                    "type": "string",
+                    "format": "uc-cidr",
+                    "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+                    "examples": [
+                        "10.1.0.0/24"
+                    ]
+                },
+                "esp-group": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                }
+            },
+            "required": [
+                "local-prefix",
+                "remote-prefix"
+            ]
+        },
+        "vpn.ipsec.site-to-site.peers.interface": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,14}$"
+                },
+                "addresses": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uc-cidr",
+                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                    }
+                },
+                "mtu": {
+                    "type": "integer",
+                    "minimum": 1280,
+                    "maximum": 1500
+                }
+            },
+            "required": [
+                "name"
+            ]
+        },
+        "vpn.ipsec.site-to-site.peers": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "remote-address": {
+                    "type": "string",
+                    "anyOf": [
+                        {
+                            "format": "uc-host"
+                        },
+                        {
+                            "const": "any"
+                        }
+                    ],
+                    "examples": [
+                        "203.0.113.10",
+                        "hq.example.com"
+                    ]
+                },
+                "local-address": {
+                    "type": "string",
+                    "format": "uc-ip"
+                },
+                "local-id": {
+                    "type": "string"
+                },
+                "remote-id": {
+                    "type": "string"
+                },
+                "authentication": {
+                    "$ref": "#/$defs/vpn.ipsec.site-to-site.peers.authentication"
+                },
+                "ike-group": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "esp-group": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "connection-type": {
+                    "type": "string",
+                    "enum": [
+                        "initiate",
+                        "respond",
+                        "on-demand"
+                    ],
+                    "default": "initiate"
+                },
+                "tunnels": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.site-to-site.peers.tunnels"
+                    }
+                },
+                "interface": {
+                    "$ref": "#/$defs/vpn.ipsec.site-to-site.peers.interface"
+                }
+            },
+            "required": [
+                "name",
+                "remote-address",
+                "authentication",
+                "ike-group",
+                "esp-group",
+                "tunnels"
+            ]
+        },
+        "vpn.ipsec.site-to-site": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "peers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.site-to-site.peers"
+                    }
+                }
+            }
+        },
+        "vpn.ipsec.users": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "user-name": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "password": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            },
+            "required": [
+                "user-name",
+                "password"
+            ]
+        },
+        "vpn.ipsec": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ike-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.ike-groups"
+                    }
+                },
+                "esp-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.esp-groups"
+                    }
+                },
+                "remote-access": {
+                    "$ref": "#/$defs/vpn.ipsec.remote-access"
+                },
+                "site-to-site": {
+                    "$ref": "#/$defs/vpn.ipsec.site-to-site"
+                },
+                "users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.ipsec.users"
+                    }
+                }
+            }
+        },
+        "vpn.wireguard.tunnels.peers": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "public-key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+                },
+                "preshared-key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+                },
+                "endpoint-host": {
+                    "type": "string",
+                    "format": "uc-host"
+                },
+                "endpoint-port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "allowed-ips": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uc-cidr",
+                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                    }
+                },
+                "persistent-keepalive": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                },
+                "route-allowed-ips": {
+                    "type": "boolean",
+                    "default": false
+                }
+            },
+            "required": [
+                "name",
+                "public-key"
+            ]
+        },
+        "vpn.wireguard.tunnels": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,14}$"
+                },
+                "private-key": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+                },
+                "listen-port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "addresses": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uc-cidr",
+                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                    },
+                    "examples": [
+                        [
+                            "10.99.0.1/24",
+                            "fd99::1/64"
+                        ]
+                    ]
+                },
+                "mtu": {
+                    "type": "integer",
+                    "minimum": 1280,
+                    "maximum": 1500
+                },
+                "peers": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.wireguard.tunnels.peers"
+                    }
+                }
+            },
+            "required": [
+                "name",
+                "private-key"
+            ]
+        },
+        "vpn.wireguard": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "tunnels": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/vpn.wireguard.tunnels"
+                    }
+                }
+            }
+        },
+        "vpn": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ipsec": {
+                    "$ref": "#/$defs/vpn.ipsec"
+                },
+                "wireguard": {
+                    "$ref": "#/$defs/vpn.wireguard"
                 }
             }
         }

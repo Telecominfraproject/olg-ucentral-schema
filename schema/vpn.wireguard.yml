@@ -1,0 +1,12 @@
+description:
+  Operator-defined WireGuard tunnels. Each tunnel has its own key, port and
+  addresses, and a list of peers. Firewall zones and routes refer to a tunnel by
+  its name, like an interface. Separate from services.wireguard-overlay, where the
+  controller builds the mesh.
+type: object
+additionalProperties: false
+properties:
+  tunnels:
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/wireguard/tunnels/"

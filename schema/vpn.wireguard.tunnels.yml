@@ -1,0 +1,47 @@
+description:
+  A WireGuard tunnel.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Tunnel name, used by firewall zones and routes. Must be unique across interfaces
+      and tunnels. At most 15 characters, so it can name the device.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]{0,14}$"
+  private-key:
+    description:
+      This device's private key for the tunnel (base64, 44 characters).
+    type: string
+    pattern: "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+  listen-port:
+    description:
+      UDP port that accepts tunnel traffic. A device that only connects out can leave
+      it out.
+    type: integer
+    minimum: 1
+    maximum: 65535
+  addresses:
+    description:
+      This device's addresses inside the tunnel, as CIDR blocks.
+    type: array
+    items:
+      type: string
+      format: uc-cidr
+      pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+    examples:
+      - [ "10.99.0.1/24", "fd99::1/64" ]
+  mtu:
+    description:
+      Tunnel MTU. WireGuard's usual value is 1420. The range matches main's GRE
+      tunnels; 1280 is the IPv6 minimum.
+    type: integer
+    minimum: 1280
+    maximum: 1500
+  peers:
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/wireguard/tunnels/peers/"
+required:
+  - name
+  - private-key

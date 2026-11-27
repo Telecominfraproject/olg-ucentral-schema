@@ -1,0 +1,5 @@
+description: >-
+  How the two gateways prove their identity: a shared key, or certificates.
+oneOf:
+  - $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/peers/authentication/pre-shared-key/"
+  - $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/peers/authentication/certificate/"

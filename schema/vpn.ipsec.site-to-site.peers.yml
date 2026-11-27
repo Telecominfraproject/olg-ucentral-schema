@@ -1,0 +1,81 @@
+description:
+  Another site this gateway keeps a tunnel to.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Peer name.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  remote-address:
+    description:
+      The peer's address, as an IP address or hostname, or any to accept a peer with a
+      changing address that connects in (use with connection-type respond).
+    type: string
+    anyOf:
+      - format: uc-host
+      - const: any
+    examples:
+      - 203.0.113.10
+      - hq.example.com
+  local-address:
+    description:
+      Local address used for the tunnel. Defaults to the address of the upstream
+      interface.
+    type: string
+    format: uc-ip
+  local-id:
+    description:
+      Identity this gateway presents. Defaults to its address.
+    type: string
+  remote-id:
+    description:
+      Identity the peer must present. Defaults to its address.
+    type: string
+  authentication:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/peers/authentication/"
+  ike-group:
+    description:
+      Name of an entry in vpn.ipsec.ike-groups. The schema cannot check this;
+      controllers should check it before sending, and renderers must reject a
+      configuration whose references do not resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  esp-group:
+    description:
+      Name of an entry in vpn.ipsec.esp-groups, used by every subnet pair that does
+      not set its own. The schema cannot check this; controllers should check it
+      before sending, and renderers must reject a configuration whose references do
+      not resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  connection-type:
+    description: >-
+      Who starts the tunnel: initiate connects as soon as the configuration is
+      applied, respond waits for the peer, on-demand connects when traffic first needs
+      it.
+    type: string
+    enum:
+      - initiate
+      - respond
+      - on-demand
+    default: initiate
+  tunnels:
+    description:
+      Subnet pairs carried by the tunnel. The peer must configure the mirror image of
+      each pair. With interface set, use the pairs the peer expects, or 0.0.0.0/0 on
+      both sides for a peer that routes everything.
+    type: array
+    minItems: 1
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/peers/tunnels/"
+  interface:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/peers/interface/"
+required:
+  - name
+  - remote-address
+  - authentication
+  - ike-group
+  - esp-group
+  - tunnels
