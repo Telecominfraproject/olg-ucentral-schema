@@ -2194,6 +2194,37 @@ cat > "$schema_file" <<'__SCHEMA__'
 					"description": "The timeout used for interim messages.",
 					"type": "integer",
 					"default": 600
+				},
+				"dynamic-authorization": {
+					"description": "Lets the RADIUS server change or end a logged-in client's session (RFC 5176 Change-of-Authorization and Disconnect), for example to apply a plan upgrade at once or to end the session at checkout. Same fields as an SSID's RADIUS dynamic-authorization.",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"host": {
+							"description": "The IP of the RADIUS server allowed to send these requests.",
+							"type": "string",
+							"format": "uc-ip",
+							"examples": [
+								"192.168.1.10"
+							]
+						},
+						"port": {
+							"description": "The port the device listens on for these requests.",
+							"type": "integer",
+							"maximum": 65535,
+							"minimum": 1024,
+							"examples": [
+								3799
+							]
+						},
+						"secret": {
+							"description": "The shared secret for these requests.",
+							"type": "string",
+							"examples": [
+								"secret"
+							]
+						}
+					}
 				}
 			}
 		},
@@ -2337,6 +2368,37 @@ cat > "$schema_file" <<'__SCHEMA__'
 					"description": "Tunnel all radius traffic via the radius-gw-proxy.",
 					"type": "boolean",
 					"default": false
+				},
+				"dynamic-authorization": {
+					"description": "Lets the RADIUS server change or end a logged-in client's session (RFC 5176 Change-of-Authorization and Disconnect), for example to apply a plan upgrade at once or to end the session at checkout. Same fields as an SSID's RADIUS dynamic-authorization.",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"host": {
+							"description": "The IP of the RADIUS server allowed to send these requests.",
+							"type": "string",
+							"format": "uc-ip",
+							"examples": [
+								"192.168.1.10"
+							]
+						},
+						"port": {
+							"description": "The port the device listens on for these requests.",
+							"type": "integer",
+							"maximum": 65535,
+							"minimum": 1024,
+							"examples": [
+								3799
+							]
+						},
+						"secret": {
+							"description": "The shared secret for these requests.",
+							"type": "string",
+							"examples": [
+								"secret"
+							]
+						}
+					}
 				}
 			}
 		},
@@ -2369,11 +2431,23 @@ cat > "$schema_file" <<'__SCHEMA__'
 							}
 						},
 						"walled-garden-ipaddr": {
-							"description": "The list of IP addresses that a non-authenticated client is allowed to connect to.",
+							"description": "The list of IP addresses or CIDR blocks that a non-authenticated client is allowed to connect to.",
 							"type": "array",
 							"items": {
 								"type": "string",
-								"format": "uc-ip"
+								"anyOf": [
+									{
+										"format": "uc-ip"
+									},
+									{
+										"format": "uc-cidr",
+										"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+									}
+								],
+								"examples": [
+									"203.0.113.10",
+									"203.0.113.0/24"
+								]
 							}
 						},
 						"web-root": {
@@ -2397,6 +2471,31 @@ cat > "$schema_file" <<'__SCHEMA__'
 						"session-timeout": {
 							"description": "How long may a client be idle before getting removed.",
 							"type": "integer"
+						},
+						"subscriber-policy": {
+							"description": "Default bandwidth for each logged-in client, in whole Mbps, used until the RADIUS server (in its reply or by dynamic authorization) sets another. 0 or absent means no limit. Where another per-client limit also applies, the lower one wins.",
+							"type": "object",
+							"additionalProperties": false,
+							"properties": {
+								"download": {
+									"description": "Download limit per client, in Mbps.",
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 100000,
+									"examples": [
+										20
+									]
+								},
+								"upload": {
+									"description": "Upload limit per client, in Mbps.",
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 100000,
+									"examples": [
+										5
+									]
+								}
+							}
 						}
 					}
 				}
@@ -4359,6 +4458,190 @@ cat > "$schema_file" <<'__SCHEMA__'
 				}
 			}
 		},
+		"service.pppoe-server.users": {
+			"description": "One account stored on the device.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"user-name": {
+					"description": "Login name.",
+					"type": "string",
+					"minLength": 1
+				},
+				"password": {
+					"description": "Login password.",
+					"type": "string",
+					"minLength": 1
+				}
+			},
+			"required": [
+				"user-name",
+				"password"
+			]
+		},
+		"service.pppoe-server.radius": {
+			"description": "RADIUS servers for auth-mode radius. The server decides who may log in and can send each client's speed and session limits in its reply. Uses the same server objects as an SSID's RADIUS settings.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"nas-identifier": {
+					"description": "NAS-Identifier string sent in RADIUS messages.",
+					"type": "string"
+				},
+				"authentication": {
+					"$ref": "#/$defs/interface.ssid.radius.server"
+				},
+				"accounting": {
+					"allOf": [
+						{
+							"$ref": "#/$defs/interface.ssid.radius.server"
+						},
+						{
+							"type": "object",
+							"properties": {
+								"interval": {
+									"description": "The interim accounting update interval. This value is defined in seconds.",
+									"type": "integer",
+									"maximum": 600,
+									"minimum": 60,
+									"default": 60
+								}
+							}
+						}
+					]
+				},
+				"dynamic-authorization": {
+					"description": "Lets the RADIUS server change or end a logged-in client's session (RFC 5176 Change-of-Authorization and Disconnect), for example to apply a plan upgrade at once or to end the session at checkout. Same fields as an SSID's RADIUS dynamic-authorization.",
+					"type": "object",
+					"additionalProperties": false,
+					"properties": {
+						"host": {
+							"description": "The IP of the RADIUS server allowed to send these requests.",
+							"type": "string",
+							"format": "uc-ip",
+							"examples": [
+								"192.168.1.10"
+							]
+						},
+						"port": {
+							"description": "The port the device listens on for these requests.",
+							"type": "integer",
+							"maximum": 65535,
+							"minimum": 1024,
+							"examples": [
+								3799
+							]
+						},
+						"secret": {
+							"description": "The shared secret for these requests.",
+							"type": "string",
+							"examples": [
+								"secret"
+							]
+						}
+					}
+				}
+			},
+			"required": [
+				"authentication"
+			]
+		},
+		"service.pppoe-server.client-ip-pool": {
+			"description": "IPv4 addresses handed to clients, one per session, from start to end inclusive. Start must not be after end; the renderer must reject such a pool.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"start": {
+					"description": "First address in the pool.",
+					"type": "string",
+					"format": "ipv4",
+					"examples": [
+						"10.100.0.10"
+					]
+				},
+				"end": {
+					"description": "Last address in the pool.",
+					"type": "string",
+					"format": "ipv4",
+					"examples": [
+						"10.100.0.250"
+					]
+				}
+			},
+			"required": [
+				"start",
+				"end"
+			]
+		},
+		"service.pppoe-server": {
+			"description": "PPPoE server: clients on the listed networks (typically one router per flat or room) log in with a username and password and each get their own session and address, as with an ISP. Enabled on an interface by adding \"pppoe-server\" to its services list.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"auth-mode": {
+					"description": "How logins are checked. radius uses the radius settings, local uses users, noauth accepts any login. A renderer must reject radius without radius settings and local without users.",
+					"type": "string",
+					"enum": [
+						"radius",
+						"local",
+						"noauth"
+					]
+				},
+				"users": {
+					"description": "Accounts stored on the device, for auth-mode local.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/service.pppoe-server.users"
+					}
+				},
+				"radius": {
+					"$ref": "#/$defs/service.pppoe-server.radius"
+				},
+				"client-ip-pool": {
+					"$ref": "#/$defs/service.pppoe-server.client-ip-pool"
+				},
+				"gateway-address": {
+					"description": "The device's address on each PPPoE session, given to clients as their gateway.",
+					"type": "string",
+					"format": "ipv4",
+					"examples": [
+						"10.100.0.1"
+					]
+				},
+				"dns-servers": {
+					"description": "DNS servers given to clients.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"format": "ipv4"
+					},
+					"examples": [
+						[
+							"10.100.0.1"
+						]
+					]
+				},
+				"service-names": {
+					"description": "PPPoE service names to answer to. If absent, any service name is accepted.",
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"mtu": {
+					"description": "Largest packet size on a session. 1492 fits PPPoE's 8-byte header on a standard 1500-byte network.",
+					"type": "integer",
+					"minimum": 576,
+					"maximum": 1500,
+					"default": 1492
+				}
+			},
+			"required": [
+				"auth-mode",
+				"client-ip-pool",
+				"gateway-address"
+			]
+		},
 		"service": {
 			"description": "This section describes all of the services that may be present on the AP. Each service is then referenced via its name inside an interface, ssid, ...",
 			"type": "object",
@@ -4444,6 +4727,9 @@ cat > "$schema_file" <<'__SCHEMA__'
 				},
 				"dhcp-inject": {
 					"$ref": "#/$defs/service.dhcp-inject"
+				},
+				"pppoe-server": {
+					"$ref": "#/$defs/service.pppoe-server"
 				}
 			}
 		},

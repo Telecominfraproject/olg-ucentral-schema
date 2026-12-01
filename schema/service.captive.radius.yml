@@ -53,3 +53,33 @@ properties:
        The timeout used for interim messages.
     type: integer
     default: 600
+  dynamic-authorization:
+    description:
+      Lets the RADIUS server change or end a logged-in client's session (RFC 5176
+      Change-of-Authorization and Disconnect), for example to apply a plan upgrade at
+      once or to end the session at checkout. Same fields as an SSID's RADIUS
+      dynamic-authorization.
+    type: object
+    additionalProperties: false
+    properties:
+      host:
+        description:
+          The IP of the RADIUS server allowed to send these requests.
+        type: string
+        format: uc-ip
+        examples:
+        - 192.168.1.10
+      port:
+        description:
+          The port the device listens on for these requests.
+        type: integer
+        maximum: 65535
+        minimum: 1024
+        examples:
+        - 3799
+      secret:
+        description:
+          The shared secret for these requests.
+        type: string
+        examples:
+        - secret
