@@ -1,0 +1,23 @@
+description:
+  IPv4 addresses handed to clients, one per session, from start to end inclusive.
+  Start must not be after end; the renderer must reject such a pool.
+type: object
+additionalProperties: false
+properties:
+  start:
+    description:
+      First address in the pool.
+    type: string
+    format: ipv4
+    examples:
+      - 10.100.0.10
+  end:
+    description:
+      Last address in the pool.
+    type: string
+    format: ipv4
+    examples:
+      - 10.100.0.250
+required:
+  - start
+  - end

@@ -1,0 +1,62 @@
+description: >-
+  PPPoE server: clients on the listed networks (typically one router per flat or
+  room) log in with a username and password and each get their own session and
+  address, as with an ISP. Enabled on an interface by adding "pppoe-server" to its
+  services list.
+type: object
+additionalProperties: false
+properties:
+  auth-mode:
+    description:
+      How logins are checked. radius uses the radius settings, local uses users,
+      noauth accepts any login. A renderer must reject radius without radius settings
+      and local without users.
+    type: string
+    enum:
+      - radius
+      - local
+      - noauth
+  users:
+    description:
+      Accounts stored on the device, for auth-mode local.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/service/pppoe-server/users/"
+  radius:
+    $ref: "https://ucentral.io/schema/v1/service/pppoe-server/radius/"
+  client-ip-pool:
+    $ref: "https://ucentral.io/schema/v1/service/pppoe-server/client-ip-pool/"
+  gateway-address:
+    description:
+      The device's address on each PPPoE session, given to clients as their gateway.
+    type: string
+    format: ipv4
+    examples:
+      - 10.100.0.1
+  dns-servers:
+    description:
+      DNS servers given to clients.
+    type: array
+    items:
+      type: string
+      format: ipv4
+    examples:
+      - [ "10.100.0.1" ]
+  service-names:
+    description:
+      PPPoE service names to answer to. If absent, any service name is accepted.
+    type: array
+    items:
+      type: string
+  mtu:
+    description:
+      Largest packet size on a session. 1492 fits PPPoE's 8-byte header on a standard
+      1500-byte network.
+    type: integer
+    minimum: 576
+    maximum: 1500
+    default: 1492
+required:
+  - auth-mode
+  - client-ip-pool
+  - gateway-address

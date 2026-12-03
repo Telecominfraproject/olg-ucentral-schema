@@ -5092,6 +5092,71 @@ function instantiateServiceCaptiveRadius(location, value, errors) {
 			obj.acct_interval = 600;
 		}
 
+		function parseDynamicAuthorization(location, value, errors) {
+			if (type(value) == "object") {
+				let obj = {};
+
+				function parseHost(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchUcIp(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				if (exists(value, "host")) {
+					obj.host = parseHost(location + "/host", value["host"], errors);
+				}
+
+				function parsePort(location, value, errors) {
+					if (type(value) in [ "int", "double" ]) {
+						if (value > 65535)
+							push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+						if (value < 1024)
+							push(errors, [ location, "must be bigger than or equal to 1024" ]);
+
+					}
+
+					if (type(value) != "int")
+						push(errors, [ location, "must be of type integer" ]);
+
+					return value;
+				}
+
+				if (exists(value, "port")) {
+					obj.port = parsePort(location + "/port", value["port"], errors);
+				}
+
+				function parseSecret(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				if (exists(value, "secret")) {
+					obj.secret = parseSecret(location + "/secret", value["secret"], errors);
+				}
+
+				return obj;
+			}
+
+			if (type(value) != "object")
+				push(errors, [ location, "must be of type object" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dynamic-authorization")) {
+			obj.dynamic_authorization = parseDynamicAuthorization(location + "/dynamic-authorization", value["dynamic-authorization"], errors);
+		}
+
 		return obj;
 	}
 
@@ -5446,6 +5511,71 @@ function instantiateServiceCaptiveUam(location, value, errors) {
 			obj.radius_gw_proxy = false;
 		}
 
+		function parseDynamicAuthorization(location, value, errors) {
+			if (type(value) == "object") {
+				let obj = {};
+
+				function parseHost(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchUcIp(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				if (exists(value, "host")) {
+					obj.host = parseHost(location + "/host", value["host"], errors);
+				}
+
+				function parsePort(location, value, errors) {
+					if (type(value) in [ "int", "double" ]) {
+						if (value > 65535)
+							push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+						if (value < 1024)
+							push(errors, [ location, "must be bigger than or equal to 1024" ]);
+
+					}
+
+					if (type(value) != "int")
+						push(errors, [ location, "must be of type integer" ]);
+
+					return value;
+				}
+
+				if (exists(value, "port")) {
+					obj.port = parsePort(location + "/port", value["port"], errors);
+				}
+
+				function parseSecret(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				if (exists(value, "secret")) {
+					obj.secret = parseSecret(location + "/secret", value["secret"], errors);
+				}
+
+				return obj;
+			}
+
+			if (type(value) != "object")
+				push(errors, [ location, "must be of type object" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dynamic-authorization")) {
+			obj.dynamic_authorization = parseDynamicAuthorization(location + "/dynamic-authorization", value["dynamic-authorization"], errors);
+		}
+
 		return obj;
 	}
 
@@ -5581,11 +5711,68 @@ function instantiateServiceCaptive(location, value, errors) {
 			function parseWalledGardenIpaddr(location, value, errors) {
 				if (type(value) == "array") {
 					function parseItem(location, value, errors) {
-						if (type(value) == "string") {
-							if (!matchUcIp(value))
-								push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+						function parseVariant0(location, value, errors) {
+							if (type(value) == "string") {
+								if (!matchUcIp(value))
+									push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
 
+							}
+
+							return value;
 						}
+
+						function parseVariant1(location, value, errors) {
+							if (type(value) == "string") {
+								if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+									push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+								if (!matchUcCidr(value))
+									push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+							}
+
+							return value;
+						}
+
+						let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+						tryerr = [];
+						tryval = parseVariant0(location, value, tryerr);
+						if (!length(tryerr)) {
+							if (type(vvalue) == "object" && type(tryval) == "object")
+								vvalue = { ...vvalue, ...tryval };
+							else
+								vvalue = tryval;
+
+							success++;
+						}
+						else {
+							push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+						}
+
+						tryerr = [];
+						tryval = parseVariant1(location, value, tryerr);
+						if (!length(tryerr)) {
+							if (type(vvalue) == "object" && type(tryval) == "object")
+								vvalue = { ...vvalue, ...tryval };
+							else
+								vvalue = tryval;
+
+							success++;
+						}
+						else {
+							push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+						}
+
+						if (success == 0) {
+							if (length(verrors))
+								push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+							else
+								push(errors, [ location, "must match only one variant" ]);
+							return null;
+						}
+
+						value = vvalue;
 
 						if (type(value) != "string")
 							push(errors, [ location, "must be of type string" ]);
@@ -5668,6 +5855,63 @@ function instantiateServiceCaptive(location, value, errors) {
 
 			if (exists(value, "session-timeout")) {
 				obj.session_timeout = parseSessionTimeout(location + "/session-timeout", value["session-timeout"], errors);
+			}
+
+			function parseSubscriberPolicy(location, value, errors) {
+				if (type(value) == "object") {
+					let obj = {};
+
+					function parseDownload(location, value, errors) {
+						if (type(value) in [ "int", "double" ]) {
+							if (value > 100000)
+								push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+							if (value < 0)
+								push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+						}
+
+						if (type(value) != "int")
+							push(errors, [ location, "must be of type integer" ]);
+
+						return value;
+					}
+
+					if (exists(value, "download")) {
+						obj.download = parseDownload(location + "/download", value["download"], errors);
+					}
+
+					function parseUpload(location, value, errors) {
+						if (type(value) in [ "int", "double" ]) {
+							if (value > 100000)
+								push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+							if (value < 0)
+								push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+						}
+
+						if (type(value) != "int")
+							push(errors, [ location, "must be of type integer" ]);
+
+						return value;
+					}
+
+					if (exists(value, "upload")) {
+						obj.upload = parseUpload(location + "/upload", value["upload"], errors);
+					}
+
+					return obj;
+				}
+
+				if (type(value) != "object")
+					push(errors, [ location, "must be of type object" ]);
+
+				return value;
+			}
+
+			if (exists(value, "subscriber-policy")) {
+				obj.subscriber_policy = parseSubscriberPolicy(location + "/subscriber-policy", value["subscriber-policy"], errors);
 			}
 
 			return obj;
@@ -10727,6 +10971,447 @@ function instantiateServiceDhcpInject(location, value, errors) {
 	return value;
 }
 
+function instantiateServicePppoeServerUsers(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseUserName(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "user-name")) {
+			obj.user_name = parseUserName(location + "/user-name", value["user-name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePassword(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "password")) {
+			obj.password = parsePassword(location + "/password", value["password"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServicePppoeServerRadius(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseNasIdentifier(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "nas-identifier")) {
+			obj.nas_identifier = parseNasIdentifier(location + "/nas-identifier", value["nas-identifier"], errors);
+		}
+
+		if (exists(value, "authentication")) {
+			obj.authentication = instantiateInterfaceSsidRadiusServer(location + "/authentication", value["authentication"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseAccounting(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				value = instantiateInterfaceSsidRadiusServer(location, value, errors);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) == "object") {
+					let obj = {};
+
+					function parseInterval(location, value, errors) {
+						if (type(value) in [ "int", "double" ]) {
+							if (value > 600)
+								push(errors, [ location, "must be lower than or equal to 600" ]);
+
+							if (value < 60)
+								push(errors, [ location, "must be bigger than or equal to 60" ]);
+
+						}
+
+						if (type(value) != "int")
+							push(errors, [ location, "must be of type integer" ]);
+
+						return value;
+					}
+
+					if (exists(value, "interval")) {
+						obj.interval = parseInterval(location + "/interval", value["interval"], errors);
+					}
+					else {
+						obj.interval = 60;
+					}
+
+					return obj;
+				}
+
+				if (type(value) != "object")
+					push(errors, [ location, "must be of type object" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success != 2) {
+				if (length(verrors))
+					push(errors, [ location, "must match all of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "accounting")) {
+			obj.accounting = parseAccounting(location + "/accounting", value["accounting"], errors);
+		}
+
+		function parseDynamicAuthorization(location, value, errors) {
+			if (type(value) == "object") {
+				let obj = {};
+
+				function parseHost(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchUcIp(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				if (exists(value, "host")) {
+					obj.host = parseHost(location + "/host", value["host"], errors);
+				}
+
+				function parsePort(location, value, errors) {
+					if (type(value) in [ "int", "double" ]) {
+						if (value > 65535)
+							push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+						if (value < 1024)
+							push(errors, [ location, "must be bigger than or equal to 1024" ]);
+
+					}
+
+					if (type(value) != "int")
+						push(errors, [ location, "must be of type integer" ]);
+
+					return value;
+				}
+
+				if (exists(value, "port")) {
+					obj.port = parsePort(location + "/port", value["port"], errors);
+				}
+
+				function parseSecret(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				if (exists(value, "secret")) {
+					obj.secret = parseSecret(location + "/secret", value["secret"], errors);
+				}
+
+				return obj;
+			}
+
+			if (type(value) != "object")
+				push(errors, [ location, "must be of type object" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dynamic-authorization")) {
+			obj.dynamic_authorization = parseDynamicAuthorization(location + "/dynamic-authorization", value["dynamic-authorization"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServicePppoeServerClientIpPool(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseStart(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv4(value))
+					push(errors, [ location, "must be a valid IPv4 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "start")) {
+			obj.start = parseStart(location + "/start", value["start"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseEnd(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv4(value))
+					push(errors, [ location, "must be a valid IPv4 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "end")) {
+			obj.end = parseEnd(location + "/end", value["end"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServicePppoeServer(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAuthMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "radius", "local", "noauth" ]))
+				push(errors, [ location, "must be one of \"radius\", \"local\" or \"noauth\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "auth-mode")) {
+			obj.auth_mode = parseAuthMode(location + "/auth-mode", value["auth-mode"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseUsers(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateServicePppoeServerUsers(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "users")) {
+			obj.users = parseUsers(location + "/users", value["users"], errors);
+		}
+
+		if (exists(value, "radius")) {
+			obj.radius = instantiateServicePppoeServerRadius(location + "/radius", value["radius"], errors);
+		}
+
+		if (exists(value, "client-ip-pool")) {
+			obj.client_ip_pool = instantiateServicePppoeServerClientIpPool(location + "/client-ip-pool", value["client-ip-pool"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseGatewayAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchIpv4(value))
+					push(errors, [ location, "must be a valid IPv4 address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "gateway-address")) {
+			obj.gateway_address = parseGatewayAddress(location + "/gateway-address", value["gateway-address"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDnsServers(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchIpv4(value))
+							push(errors, [ location, "must be a valid IPv4 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "dns-servers")) {
+			obj.dns_servers = parseDnsServers(location + "/dns-servers", value["dns-servers"], errors);
+		}
+
+		function parseServiceNames(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "service-names")) {
+			obj.service_names = parseServiceNames(location + "/service-names", value["service-names"], errors);
+		}
+
+		function parseMtu(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 1500)
+					push(errors, [ location, "must be lower than or equal to 1500" ]);
+
+				if (value < 576)
+					push(errors, [ location, "must be bigger than or equal to 576" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mtu")) {
+			obj.mtu = parseMtu(location + "/mtu", value["mtu"], errors);
+		}
+		else {
+			obj.mtu = 1492;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function instantiateService(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -10844,6 +11529,10 @@ function instantiateService(location, value, errors) {
 
 		if (exists(value, "dhcp-inject")) {
 			obj.dhcp_inject = instantiateServiceDhcpInject(location + "/dhcp-inject", value["dhcp-inject"], errors);
+		}
+
+		if (exists(value, "pppoe-server")) {
+			obj.pppoe_server = instantiateServicePppoeServer(location + "/pppoe-server", value["pppoe-server"], errors);
 		}
 
 		return obj;

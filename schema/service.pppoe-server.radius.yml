@@ -1,0 +1,57 @@
+description:
+  RADIUS servers for auth-mode radius. The server decides who may log in and can
+  send each client's speed and session limits in its reply. Uses the same server
+  objects as an SSID's RADIUS settings.
+type: object
+additionalProperties: false
+properties:
+  nas-identifier:
+    description:
+      NAS-Identifier string sent in RADIUS messages.
+    type: string
+  authentication:
+    $ref: "https://ucentral.io/schema/v1/interface/ssid/radius/server/"
+  accounting:
+    allOf:
+      - $ref: "https://ucentral.io/schema/v1/interface/ssid/radius/server/"
+      - type: object
+        properties:
+          interval:
+            description:
+              The interim accounting update interval. This value is defined in seconds.
+            type: integer
+            maximum: 600
+            minimum: 60
+            default: 60
+  dynamic-authorization:
+    description:
+      Lets the RADIUS server change or end a logged-in client's session (RFC 5176
+      Change-of-Authorization and Disconnect), for example to apply a plan upgrade at
+      once or to end the session at checkout. Same fields as an SSID's RADIUS
+      dynamic-authorization.
+    type: object
+    additionalProperties: false
+    properties:
+      host:
+        description:
+          The IP of the RADIUS server allowed to send these requests.
+        type: string
+        format: uc-ip
+        examples:
+        - 192.168.1.10
+      port:
+        description:
+          The port the device listens on for these requests.
+        type: integer
+        maximum: 65535
+        minimum: 1024
+        examples:
+        - 3799
+      secret:
+        description:
+          The shared secret for these requests.
+        type: string
+        examples:
+        - secret
+required:
+  - authentication

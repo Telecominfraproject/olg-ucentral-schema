@@ -14,11 +14,18 @@ allOf:
           type: string
       walled-garden-ipaddr:
         description:
-          The list of IP addresses that a non-authenticated client is allowed to connect to.
+          The list of IP addresses or CIDR blocks that a non-authenticated client is
+          allowed to connect to.
         type: array
         items:
           type: string
-          format: uc-ip
+          anyOf:
+          - format: uc-ip
+          - format: uc-cidr
+            pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+          examples:
+          - 203.0.113.10
+          - 203.0.113.0/24
       web-root:
         description:
           A base64 encoded TAR file with the custom web-root.
@@ -41,3 +48,28 @@ allOf:
         description:
           How long may a client be idle before getting removed.
         type: integer
+      subscriber-policy:
+        description:
+          Default bandwidth for each logged-in client, in whole Mbps, used until the
+          RADIUS server (in its reply or by dynamic authorization) sets another. 0 or
+          absent means no limit. Where another per-client limit also applies, the lower
+          one wins.
+        type: object
+        additionalProperties: false
+        properties:
+          download:
+            description:
+              Download limit per client, in Mbps.
+            type: integer
+            minimum: 0
+            maximum: 100000
+            examples:
+            - 20
+          upload:
+            description:
+              Upload limit per client, in Mbps.
+            type: integer
+            minimum: 0
+            maximum: 100000
+            examples:
+            - 5

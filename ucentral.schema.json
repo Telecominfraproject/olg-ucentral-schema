@@ -1887,6 +1887,33 @@
                 "acct-interval": {
                     "type": "integer",
                     "default": 600
+                },
+                "dynamic-authorization": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "host": {
+                            "type": "string",
+                            "format": "uc-ip",
+                            "examples": [
+                                "192.168.1.10"
+                            ]
+                        },
+                        "port": {
+                            "type": "integer",
+                            "maximum": 65535,
+                            "minimum": 1024,
+                            "examples": [
+                                3799
+                            ]
+                        },
+                        "secret": {
+                            "type": "string",
+                            "examples": [
+                                "secret"
+                            ]
+                        }
+                    }
                 }
             }
         },
@@ -2008,6 +2035,33 @@
                 "radius-gw-proxy": {
                     "type": "boolean",
                     "default": false
+                },
+                "dynamic-authorization": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "host": {
+                            "type": "string",
+                            "format": "uc-ip",
+                            "examples": [
+                                "192.168.1.10"
+                            ]
+                        },
+                        "port": {
+                            "type": "integer",
+                            "maximum": 65535,
+                            "minimum": 1024,
+                            "examples": [
+                                3799
+                            ]
+                        },
+                        "secret": {
+                            "type": "string",
+                            "examples": [
+                                "secret"
+                            ]
+                        }
+                    }
                 }
             }
         },
@@ -2042,7 +2096,19 @@
                             "type": "array",
                             "items": {
                                 "type": "string",
-                                "format": "uc-ip"
+                                "anyOf": [
+                                    {
+                                        "format": "uc-ip"
+                                    },
+                                    {
+                                        "format": "uc-cidr",
+                                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                                    }
+                                ],
+                                "examples": [
+                                    "203.0.113.10",
+                                    "203.0.113.0/24"
+                                ]
                             }
                         },
                         "web-root": {
@@ -2061,6 +2127,28 @@
                         },
                         "session-timeout": {
                             "type": "integer"
+                        },
+                        "subscriber-policy": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "download": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000,
+                                    "examples": [
+                                        20
+                                    ]
+                                },
+                                "upload": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000,
+                                    "examples": [
+                                        5
+                                    ]
+                                }
+                            }
                         }
                     }
                 }
@@ -3741,6 +3829,170 @@
                 }
             }
         },
+        "service.pppoe-server.users": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "user-name": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "password": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            },
+            "required": [
+                "user-name",
+                "password"
+            ]
+        },
+        "service.pppoe-server.radius": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "nas-identifier": {
+                    "type": "string"
+                },
+                "authentication": {
+                    "$ref": "#/$defs/interface.ssid.radius.server"
+                },
+                "accounting": {
+                    "allOf": [
+                        {
+                            "$ref": "#/$defs/interface.ssid.radius.server"
+                        },
+                        {
+                            "type": "object",
+                            "properties": {
+                                "interval": {
+                                    "type": "integer",
+                                    "maximum": 600,
+                                    "minimum": 60,
+                                    "default": 60
+                                }
+                            }
+                        }
+                    ]
+                },
+                "dynamic-authorization": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "host": {
+                            "type": "string",
+                            "format": "uc-ip",
+                            "examples": [
+                                "192.168.1.10"
+                            ]
+                        },
+                        "port": {
+                            "type": "integer",
+                            "maximum": 65535,
+                            "minimum": 1024,
+                            "examples": [
+                                3799
+                            ]
+                        },
+                        "secret": {
+                            "type": "string",
+                            "examples": [
+                                "secret"
+                            ]
+                        }
+                    }
+                }
+            },
+            "required": [
+                "authentication"
+            ]
+        },
+        "service.pppoe-server.client-ip-pool": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "start": {
+                    "type": "string",
+                    "format": "ipv4",
+                    "examples": [
+                        "10.100.0.10"
+                    ]
+                },
+                "end": {
+                    "type": "string",
+                    "format": "ipv4",
+                    "examples": [
+                        "10.100.0.250"
+                    ]
+                }
+            },
+            "required": [
+                "start",
+                "end"
+            ]
+        },
+        "service.pppoe-server": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "auth-mode": {
+                    "type": "string",
+                    "enum": [
+                        "radius",
+                        "local",
+                        "noauth"
+                    ]
+                },
+                "users": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/service.pppoe-server.users"
+                    }
+                },
+                "radius": {
+                    "$ref": "#/$defs/service.pppoe-server.radius"
+                },
+                "client-ip-pool": {
+                    "$ref": "#/$defs/service.pppoe-server.client-ip-pool"
+                },
+                "gateway-address": {
+                    "type": "string",
+                    "format": "ipv4",
+                    "examples": [
+                        "10.100.0.1"
+                    ]
+                },
+                "dns-servers": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "ipv4"
+                    },
+                    "examples": [
+                        [
+                            "10.100.0.1"
+                        ]
+                    ]
+                },
+                "service-names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "mtu": {
+                    "type": "integer",
+                    "minimum": 576,
+                    "maximum": 1500,
+                    "default": 1492
+                }
+            },
+            "required": [
+                "auth-mode",
+                "client-ip-pool",
+                "gateway-address"
+            ]
+        },
         "service": {
             "type": "object",
             "properties": {
@@ -3824,6 +4076,9 @@
                 },
                 "dhcp-inject": {
                     "$ref": "#/$defs/service.dhcp-inject"
+                },
+                "pppoe-server": {
+                    "$ref": "#/$defs/service.pppoe-server"
                 }
             }
         },
