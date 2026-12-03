@@ -1,0 +1,26 @@
+description:
+  An address pool for remote-access clients.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Pool name, referred to by connections.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  prefix:
+    description:
+      Addresses to hand out, as a CIDR block.
+    type: string
+    format: uc-cidr
+    pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+    examples:
+      - 10.99.0.0/24
+  name-server:
+    description:
+      DNS server given to clients.
+    type: string
+    format: uc-ip
+required:
+  - name
+  - prefix

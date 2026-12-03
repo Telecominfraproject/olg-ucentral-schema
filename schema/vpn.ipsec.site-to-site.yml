@@ -1,0 +1,13 @@
+description: >-
+  Site-to-site IPsec: permanent tunnels between this gateway and other sites,
+  clouds or partners. For every subnet pair, the renderer exempts the traffic from
+  source NAT so it keeps its private addresses inside the tunnel.
+type: object
+additionalProperties: false
+properties:
+  peers:
+    description:
+      The other sites.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/peers/"

@@ -1,0 +1,12 @@
+description:
+  Operator-defined VPN tunnels. IPsec links to other vendors, clouds and built-in
+  OS clients; WireGuard is a fast, simple option where both ends are under the
+  operator's control. Separate from services.wireguard-overlay, which is a
+  controller-managed mesh.
+type: object
+additionalProperties: false
+properties:
+  ipsec:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/"
+  wireguard:
+    $ref: "https://ucentral.io/schema/v1/vpn/wireguard/"

@@ -1,0 +1,30 @@
+description:
+  IPsec VPN. Crypto profiles (IKE and ESP groups) are defined once and referred to
+  by name.
+type: object
+additionalProperties: false
+properties:
+  ike-groups:
+    description: >-
+      IKE (phase 1) profiles: how peers authenticate each other and agree keys.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/ike-groups/"
+  esp-groups:
+    description: >-
+      ESP (phase 2) profiles: how tunnelled traffic is encrypted.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/esp-groups/"
+  remote-access:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/remote-access/"
+  site-to-site:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/site-to-site/"
+  users:
+    description:
+      Local accounts for remote-access clients that log in with eap-mschapv2.
+      Passwords are carried in the configuration in plain text, as other secrets on
+      main are.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/users/"

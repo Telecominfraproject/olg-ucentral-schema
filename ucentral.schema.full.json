@@ -5694,6 +5694,924 @@
                     }
                 }
             }
+        },
+        "vpn": {
+            "description": "Operator-defined VPN tunnels. IPsec links to other vendors, clouds and built-in OS clients; WireGuard is a fast, simple option where both ends are under the operator's control. Separate from services.wireguard-overlay, which is a controller-managed mesh.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ipsec": {
+                    "description": "IPsec VPN. Crypto profiles (IKE and ESP groups) are defined once and referred to by name.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "ike-groups": {
+                            "description": "IKE (phase 1) profiles: how peers authenticate each other and agree keys.",
+                            "type": "array",
+                            "items": {
+                                "description": "An IKE (phase 1) profile.",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "name": {
+                                        "description": "Profile name, referred to by connections.",
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                    },
+                                    "key-exchange": {
+                                        "description": "IKE version. ikev1 is deprecated (RFC 9395) and kept only for legacy peers.",
+                                        "type": "string",
+                                        "enum": [
+                                            "ikev2",
+                                            "ikev1"
+                                        ],
+                                        "default": "ikev2"
+                                    },
+                                    "lifetime": {
+                                        "description": "IKE SA lifetime in seconds before rekeying.",
+                                        "type": "integer",
+                                        "minimum": 60,
+                                        "maximum": 86400,
+                                        "default": 28800
+                                    },
+                                    "proposal": {
+                                        "description": "Accepted algorithm combinations, in order of preference.",
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "items": {
+                                            "description": "One IKE algorithm combination.",
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "encryption": {
+                                                    "description": "Encryption algorithm. The gcm, ccm and chacha20poly1305 variants are authenticated encryption (AEAD). 3des is deprecated (RFC 8247, RFC 8221) and kept only for legacy peers.",
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "aes128",
+                                                        "aes256",
+                                                        "aes128gcm128",
+                                                        "aes256gcm128",
+                                                        "aes128ccm128",
+                                                        "aes256ccm128",
+                                                        "chacha20poly1305",
+                                                        "3des"
+                                                    ]
+                                                },
+                                                "hash": {
+                                                    "description": "Integrity and pseudo-random function algorithm. With an AEAD cipher it is used only as the pseudo-random function. sha1 is deprecated (RFC 8247) and kept only for legacy peers.",
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "sha256",
+                                                        "sha384",
+                                                        "sha512",
+                                                        "sha1"
+                                                    ]
+                                                },
+                                                "dh-group": {
+                                                    "description": "Diffie-Hellman group (IANA number). 19-21 and 31 are elliptic-curve; 14-18 are MODP. Groups 1, 2, 5, 22, 23 and 24 are deprecated (RFC 8247) and kept only for legacy peers.",
+                                                    "type": "integer",
+                                                    "enum": [
+                                                        14,
+                                                        15,
+                                                        16,
+                                                        17,
+                                                        18,
+                                                        19,
+                                                        20,
+                                                        21,
+                                                        25,
+                                                        26,
+                                                        27,
+                                                        28,
+                                                        29,
+                                                        30,
+                                                        31,
+                                                        1,
+                                                        2,
+                                                        5,
+                                                        22,
+                                                        23,
+                                                        24
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "encryption",
+                                                "hash",
+                                                "dh-group"
+                                            ]
+                                        },
+                                        "default": [
+                                            {
+                                                "encryption": "aes256gcm128",
+                                                "hash": "sha256",
+                                                "dh-group": 19
+                                            }
+                                        ]
+                                    },
+                                    "dead-peer-detection": {
+                                        "description": "Dead peer detection: probe an idle peer and act if it stops answering.",
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "action": {
+                                                "description": "Action when the peer is declared dead: restart the connection, clear it, hold it until traffic needs it, or none to disable detection.",
+                                                "type": "string",
+                                                "enum": [
+                                                    "restart",
+                                                    "clear",
+                                                    "hold",
+                                                    "none"
+                                                ],
+                                                "default": "restart"
+                                            },
+                                            "interval": {
+                                                "description": "Seconds between probes.",
+                                                "type": "integer",
+                                                "minimum": 2,
+                                                "maximum": 86400,
+                                                "default": 30
+                                            },
+                                            "timeout": {
+                                                "description": "Seconds without an answer before the peer is declared dead.",
+                                                "type": "integer",
+                                                "minimum": 2,
+                                                "maximum": 86400,
+                                                "default": 120
+                                            }
+                                        }
+                                    },
+                                    "close-action": {
+                                        "description": "What to do when the peer closes the connection: nothing, start it again at once, or hold it and start it again when traffic needs it.",
+                                        "type": "string",
+                                        "enum": [
+                                            "none",
+                                            "start",
+                                            "hold"
+                                        ],
+                                        "default": "none"
+                                    }
+                                },
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        },
+                        "esp-groups": {
+                            "description": "ESP (phase 2) profiles: how tunnelled traffic is encrypted.",
+                            "type": "array",
+                            "items": {
+                                "description": "An ESP (phase 2) profile.",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "name": {
+                                        "description": "Profile name, referred to by connections.",
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                    },
+                                    "mode": {
+                                        "description": "tunnel carries whole packets between networks; transport protects traffic between the two endpoints only.",
+                                        "type": "string",
+                                        "enum": [
+                                            "tunnel",
+                                            "transport"
+                                        ],
+                                        "default": "tunnel"
+                                    },
+                                    "lifetime": {
+                                        "description": "Child SA lifetime in seconds before rekeying.",
+                                        "type": "integer",
+                                        "minimum": 30,
+                                        "maximum": 86400,
+                                        "default": 3600
+                                    },
+                                    "pfs": {
+                                        "description": "Perfect forward secrecy: run a fresh Diffie-Hellman exchange on each rekey, using the IKE profile's group.",
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "proposal": {
+                                        "description": "Accepted algorithm combinations, in order of preference.",
+                                        "type": "array",
+                                        "minItems": 1,
+                                        "items": {
+                                            "description": "One ESP algorithm combination.",
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "encryption": {
+                                                    "description": "Encryption algorithm. The gcm, ccm and chacha20poly1305 variants are authenticated encryption (AEAD). 3des is deprecated (RFC 8247, RFC 8221) and kept only for legacy peers.",
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "aes128",
+                                                        "aes256",
+                                                        "aes128gcm128",
+                                                        "aes256gcm128",
+                                                        "aes128ccm128",
+                                                        "aes256ccm128",
+                                                        "chacha20poly1305",
+                                                        "3des"
+                                                    ]
+                                                },
+                                                "hash": {
+                                                    "description": "Integrity algorithm. Leave out with an AEAD cipher (gcm, ccm, chacha20poly1305); required with aes128, aes256 or 3des, and renderers must reject such a proposal without one. sha1 is deprecated (RFC 8221) and kept only for legacy peers.",
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "sha256",
+                                                        "sha384",
+                                                        "sha512",
+                                                        "sha1"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "encryption"
+                                            ]
+                                        },
+                                        "default": [
+                                            {
+                                                "encryption": "aes256gcm128",
+                                                "hash": "sha256"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        },
+                        "remote-access": {
+                            "description": "Remote access: laptops and phones connect in, using the IKEv2 clients built into common operating systems.",
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "pools": {
+                                    "description": "Address pools handed out to connecting clients.",
+                                    "type": "array",
+                                    "items": {
+                                        "description": "An address pool for remote-access clients.",
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "name": {
+                                                "description": "Pool name, referred to by connections.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "prefix": {
+                                                "description": "Addresses to hand out, as a CIDR block.",
+                                                "type": "string",
+                                                "format": "uc-cidr",
+                                                "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+                                                "examples": [
+                                                    "10.99.0.0/24"
+                                                ]
+                                            },
+                                            "name-server": {
+                                                "description": "DNS server given to clients.",
+                                                "type": "string",
+                                                "format": "uc-ip"
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "prefix"
+                                        ]
+                                    }
+                                },
+                                "connections": {
+                                    "description": "Ways clients may connect.",
+                                    "type": "array",
+                                    "items": {
+                                        "description": "A remote-access connection.",
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "name": {
+                                                "description": "Connection name.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "local-address": {
+                                                "description": "Local address that accepts connections. Defaults to the address of the upstream interface.",
+                                                "type": "string",
+                                                "format": "uc-ip"
+                                            },
+                                            "remote-address": {
+                                                "description": "Accept clients only from this address. Leave out to accept clients from anywhere.",
+                                                "type": "string",
+                                                "format": "uc-ip"
+                                            },
+                                            "remote-id": {
+                                                "description": "Identity clients must present. Leave out to accept any identity that authenticates.",
+                                                "type": "string"
+                                            },
+                                            "ike-group": {
+                                                "description": "Name of an entry in vpn.ipsec.ike-groups. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "esp-group": {
+                                                "description": "Name of an entry in vpn.ipsec.esp-groups. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "pool": {
+                                                "description": "Name of an entry in vpn.ipsec.remote-access.pools. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "authentication": {
+                                                "description": "How clients log in, and the certificate this gateway presents. Certificate fields match main's interface.ssid.certificates and service.radius-proxy.",
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "client-mode": {
+                                                        "description": "Client login method: eap-mschapv2 (username and password from vpn.ipsec.users), eap-tls or x509 (client certificate), or eap-radius (passed to a RADIUS server).",
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "eap-mschapv2",
+                                                            "eap-tls",
+                                                            "x509",
+                                                            "eap-radius"
+                                                        ],
+                                                        "default": "eap-mschapv2"
+                                                    },
+                                                    "local-id": {
+                                                        "description": "Identity this gateway presents, usually the name in its certificate.",
+                                                        "type": "string"
+                                                    },
+                                                    "use-local-certificates": {
+                                                        "description": "Use the device's own certificate bundle and ignore the certificate fields below.",
+                                                        "type": "boolean",
+                                                        "default": false
+                                                    },
+                                                    "ca-certificate": {
+                                                        "description": "CA certificate(s) trusted to sign client certificates, as base64 of the PEM file.",
+                                                        "type": "string",
+                                                        "format": "uc-base64"
+                                                    },
+                                                    "certificate": {
+                                                        "description": "This gateway's certificate, as base64 of the PEM file.",
+                                                        "type": "string",
+                                                        "format": "uc-base64"
+                                                    },
+                                                    "private-key": {
+                                                        "description": "Private key of this gateway's certificate, as base64 of the PEM file.",
+                                                        "type": "string",
+                                                        "format": "uc-base64"
+                                                    },
+                                                    "private-key-password": {
+                                                        "description": "Password needed to read the private key.",
+                                                        "type": "string"
+                                                    },
+                                                    "radius": {
+                                                        "description": "Describe the properties of a Radius server.",
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "host": {
+                                                                "description": "The URI of our Radius server.",
+                                                                "type": "string",
+                                                                "format": "uc-host",
+                                                                "examples": [
+                                                                    "192.168.1.10"
+                                                                ]
+                                                            },
+                                                            "port": {
+                                                                "description": "The network port of our Radius server.",
+                                                                "type": "integer",
+                                                                "maximum": 65535,
+                                                                "minimum": 1024,
+                                                                "examples": [
+                                                                    1812
+                                                                ]
+                                                            },
+                                                            "secret": {
+                                                                "description": "The shared Radius authentication secret.",
+                                                                "type": "string",
+                                                                "examples": [
+                                                                    "secret"
+                                                                ]
+                                                            },
+                                                            "secondary": {
+                                                                "description": "Definition of the secondary/failsafe radius server.",
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "host": {
+                                                                        "description": "The URI of our Radius server.",
+                                                                        "type": "string",
+                                                                        "format": "uc-host",
+                                                                        "examples": [
+                                                                            "192.168.1.10"
+                                                                        ]
+                                                                    },
+                                                                    "port": {
+                                                                        "description": "The network port of our Radius server.",
+                                                                        "type": "integer",
+                                                                        "maximum": 65535,
+                                                                        "minimum": 1024,
+                                                                        "examples": [
+                                                                            1812
+                                                                        ]
+                                                                    },
+                                                                    "secret": {
+                                                                        "description": "The shared Radius authentication secret.",
+                                                                        "type": "string",
+                                                                        "examples": [
+                                                                            "secret"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "request-attribute": {
+                                                                "description": "The additional Access-Request attributes that gets sent to the server.",
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "anyOf": [
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "vendor-id": {
+                                                                                    "type": "integer",
+                                                                                    "description": "The ID of the vendor specific RADIUS attribute",
+                                                                                    "maximum": 65535,
+                                                                                    "minimum": 1
+                                                                                },
+                                                                                "vendor-attributes": {
+                                                                                    "type": "array",
+                                                                                    "items": {
+                                                                                        "type": "object",
+                                                                                        "description": "The numeric RADIUS attribute value",
+                                                                                        "properties": {
+                                                                                            "id": {
+                                                                                                "type": "integer",
+                                                                                                "description": "The ID of the vendor specific RADIUS attribute",
+                                                                                                "maximum": 255,
+                                                                                                "minimum": 1
+                                                                                            },
+                                                                                            "value": {
+                                                                                                "type": "string",
+                                                                                                "description": "The vendor specific RADIUS attribute value. This needs to be a hexadecimal string."
+                                                                                            }
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "id": {
+                                                                                    "type": "integer",
+                                                                                    "description": "The ID of the RADIUS attribute",
+                                                                                    "maximum": 255,
+                                                                                    "minimum": 1
+                                                                                },
+                                                                                "value": {
+                                                                                    "type": "integer",
+                                                                                    "description": "The numeric RADIUS attribute value",
+                                                                                    "maximum": 4294967295,
+                                                                                    "minimum": 0
+                                                                                }
+                                                                            },
+                                                                            "examples": [
+                                                                                {
+                                                                                    "id": 27,
+                                                                                    "value": 900
+                                                                                },
+                                                                                {
+                                                                                    "id": 56,
+                                                                                    "value": 1004
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "id": {
+                                                                                    "type": "integer",
+                                                                                    "description": "The ID of the RADIUS attribute",
+                                                                                    "maximum": 255,
+                                                                                    "minimum": 1
+                                                                                },
+                                                                                "value": {
+                                                                                    "type": "string",
+                                                                                    "description": "The RADIUS attribute value string"
+                                                                                }
+                                                                            },
+                                                                            "examples": [
+                                                                                {
+                                                                                    "id": 32,
+                                                                                    "value": "My NAS ID"
+                                                                                },
+                                                                                {
+                                                                                    "id": 126,
+                                                                                    "value": "Example Operator"
+                                                                                }
+                                                                            ]
+                                                                        },
+                                                                        {
+                                                                            "type": "object",
+                                                                            "properties": {
+                                                                                "id": {
+                                                                                    "type": "integer",
+                                                                                    "description": "The ID of the RADIUS attribute",
+                                                                                    "maximum": 255,
+                                                                                    "minimum": 1
+                                                                                },
+                                                                                "hex-value": {
+                                                                                    "type": "string",
+                                                                                    "description": "The RADIUS attribute value string"
+                                                                                }
+                                                                            },
+                                                                            "examples": [
+                                                                                {
+                                                                                    "id": 32,
+                                                                                    "value": "0a0b0c0d"
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "ike-group",
+                                            "esp-group",
+                                            "pool",
+                                            "authentication"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "site-to-site": {
+                            "description": "Site-to-site IPsec: permanent tunnels between this gateway and other sites, clouds or partners. For every subnet pair, the renderer exempts the traffic from source NAT so it keeps its private addresses inside the tunnel.",
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "peers": {
+                                    "description": "The other sites.",
+                                    "type": "array",
+                                    "items": {
+                                        "description": "Another site this gateway keeps a tunnel to.",
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "name": {
+                                                "description": "Peer name.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "remote-address": {
+                                                "description": "The peer's address, as an IP address or hostname, or any to accept a peer with a changing address that connects in (use with connection-type respond).",
+                                                "type": "string",
+                                                "anyOf": [
+                                                    {
+                                                        "format": "uc-host"
+                                                    },
+                                                    {
+                                                        "const": "any"
+                                                    }
+                                                ],
+                                                "examples": [
+                                                    "203.0.113.10",
+                                                    "hq.example.com"
+                                                ]
+                                            },
+                                            "local-address": {
+                                                "description": "Local address used for the tunnel. Defaults to the address of the upstream interface.",
+                                                "type": "string",
+                                                "format": "uc-ip"
+                                            },
+                                            "local-id": {
+                                                "description": "Identity this gateway presents. Defaults to its address.",
+                                                "type": "string"
+                                            },
+                                            "remote-id": {
+                                                "description": "Identity the peer must present. Defaults to its address.",
+                                                "type": "string"
+                                            },
+                                            "authentication": {
+                                                "description": "How the two gateways prove their identity: a shared key, or certificates.",
+                                                "oneOf": [
+                                                    {
+                                                        "description": "Both gateways are configured with the same secret.",
+                                                        "type": "object",
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "mode": {
+                                                                "description": "This field must be set to pre-shared-key.",
+                                                                "type": "string",
+                                                                "const": "pre-shared-key"
+                                                            },
+                                                            "pre-shared-key": {
+                                                                "description": "The shared secret. Use a long random value.",
+                                                                "type": "string",
+                                                                "minLength": 8
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "mode",
+                                                            "pre-shared-key"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "description": "Each gateway presents a certificate signed by a CA the other trusts. Certificate fields match main's interface.ssid.certificates and service.radius-proxy.",
+                                                        "type": "object",
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                            "mode": {
+                                                                "description": "This field must be set to certificate.",
+                                                                "type": "string",
+                                                                "const": "certificate"
+                                                            },
+                                                            "use-local-certificates": {
+                                                                "description": "Use the device's own certificate bundle and ignore the certificate fields below.",
+                                                                "type": "boolean",
+                                                                "default": false
+                                                            },
+                                                            "ca-certificate": {
+                                                                "description": "CA certificate(s) trusted to sign the peer's certificate, as base64 of the PEM file.",
+                                                                "type": "string",
+                                                                "format": "uc-base64"
+                                                            },
+                                                            "certificate": {
+                                                                "description": "This gateway's certificate, as base64 of the PEM file.",
+                                                                "type": "string",
+                                                                "format": "uc-base64"
+                                                            },
+                                                            "private-key": {
+                                                                "description": "Private key of this gateway's certificate, as base64 of the PEM file.",
+                                                                "type": "string",
+                                                                "format": "uc-base64"
+                                                            },
+                                                            "private-key-password": {
+                                                                "description": "Password needed to read the private key.",
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "mode"
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            "ike-group": {
+                                                "description": "Name of an entry in vpn.ipsec.ike-groups. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "esp-group": {
+                                                "description": "Name of an entry in vpn.ipsec.esp-groups, used by every subnet pair that does not set its own. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+                                                "type": "string",
+                                                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                            },
+                                            "connection-type": {
+                                                "description": "Who starts the tunnel: initiate connects as soon as the configuration is applied, respond waits for the peer, on-demand connects when traffic first needs it.",
+                                                "type": "string",
+                                                "enum": [
+                                                    "initiate",
+                                                    "respond",
+                                                    "on-demand"
+                                                ],
+                                                "default": "initiate"
+                                            },
+                                            "tunnels": {
+                                                "description": "Subnet pairs carried by the tunnel. The peer must configure the mirror image of each pair. With interface set, use the pairs the peer expects, or 0.0.0.0/0 on both sides for a peer that routes everything.",
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "items": {
+                                                    "description": "One subnet pair: traffic between these two networks goes through the tunnel.",
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                        "local-prefix": {
+                                                            "description": "Network on this side, as a CIDR block. Same address family as remote-prefix.",
+                                                            "type": "string",
+                                                            "format": "uc-cidr",
+                                                            "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+                                                            "examples": [
+                                                                "10.2.0.0/24"
+                                                            ]
+                                                        },
+                                                        "remote-prefix": {
+                                                            "description": "Network on the peer's side, as a CIDR block.",
+                                                            "type": "string",
+                                                            "format": "uc-cidr",
+                                                            "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+                                                            "examples": [
+                                                                "10.1.0.0/24"
+                                                            ]
+                                                        },
+                                                        "esp-group": {
+                                                            "description": "Name of an entry in vpn.ipsec.esp-groups for this pair only. Defaults to the peer's esp-group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+                                                            "type": "string",
+                                                            "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "local-prefix",
+                                                        "remote-prefix"
+                                                    ]
+                                                }
+                                            },
+                                            "interface": {
+                                                "description": "Makes the tunnel route-based: it also appears as a named interface that firewall zones and routes can use, like a WireGuard tunnel. Leave out for a policy-based tunnel, where traffic matching a subnet pair is encrypted automatically.",
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "name": {
+                                                        "description": "Interface name, used by firewall zones and routes. Must be unique across interfaces and tunnels. At most 15 characters, so it can name the device.",
+                                                        "type": "string",
+                                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,14}$"
+                                                    },
+                                                    "addresses": {
+                                                        "description": "Optional addresses on the tunnel interface, as CIDR blocks. Needed only when a routing protocol runs over the tunnel.",
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string",
+                                                            "format": "uc-cidr",
+                                                            "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                                                        }
+                                                    },
+                                                    "mtu": {
+                                                        "description": "Interface MTU. The range matches main's GRE tunnels.",
+                                                        "type": "integer",
+                                                        "minimum": 1280,
+                                                        "maximum": 1500
+                                                    }
+                                                },
+                                                "required": [
+                                                    "name"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "name",
+                                            "remote-address",
+                                            "authentication",
+                                            "ike-group",
+                                            "esp-group",
+                                            "tunnels"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "users": {
+                            "description": "Local accounts for remote-access clients that log in with eap-mschapv2. Passwords are carried in the configuration in plain text, as other secrets on main are.",
+                            "type": "array",
+                            "items": {
+                                "description": "A local remote-access account.",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "user-name": {
+                                        "description": "Login name.",
+                                        "type": "string",
+                                        "minLength": 1
+                                    },
+                                    "password": {
+                                        "description": "Login password.",
+                                        "type": "string",
+                                        "minLength": 1
+                                    }
+                                },
+                                "required": [
+                                    "user-name",
+                                    "password"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "wireguard": {
+                    "description": "Operator-defined WireGuard tunnels. Each tunnel has its own key, port and addresses, and a list of peers. Firewall zones and routes refer to a tunnel by its name, like an interface. Separate from services.wireguard-overlay, where the controller builds the mesh.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "tunnels": {
+                            "type": "array",
+                            "items": {
+                                "description": "A WireGuard tunnel.",
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "name": {
+                                        "description": "Tunnel name, used by firewall zones and routes. Must be unique across interfaces and tunnels. At most 15 characters, so it can name the device.",
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,14}$"
+                                    },
+                                    "private-key": {
+                                        "description": "This device's private key for the tunnel (base64, 44 characters).",
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+                                    },
+                                    "listen-port": {
+                                        "description": "UDP port that accepts tunnel traffic. A device that only connects out can leave it out.",
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 65535
+                                    },
+                                    "addresses": {
+                                        "description": "This device's addresses inside the tunnel, as CIDR blocks.",
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uc-cidr",
+                                            "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                                        },
+                                        "examples": [
+                                            [
+                                                "10.99.0.1/24",
+                                                "fd99::1/64"
+                                            ]
+                                        ]
+                                    },
+                                    "mtu": {
+                                        "description": "Tunnel MTU. WireGuard's usual value is 1420. The range matches main's GRE tunnels; 1280 is the IPv6 minimum.",
+                                        "type": "integer",
+                                        "minimum": 1280,
+                                        "maximum": 1500
+                                    },
+                                    "peers": {
+                                        "type": "array",
+                                        "items": {
+                                            "description": "A peer at the other end of a WireGuard tunnel.",
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "properties": {
+                                                "name": {
+                                                    "description": "Peer name, unique within the tunnel.",
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                                                },
+                                                "public-key": {
+                                                    "description": "The peer's public key (base64, 44 characters).",
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+                                                },
+                                                "preshared-key": {
+                                                    "description": "Optional extra symmetric key shared with this peer (base64, 44 characters).",
+                                                    "type": "string",
+                                                    "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$"
+                                                },
+                                                "endpoint-host": {
+                                                    "description": "Where to reach the peer, as a hostname or IP address. Leave out for a peer that connects in.",
+                                                    "type": "string",
+                                                    "format": "uc-host"
+                                                },
+                                                "endpoint-port": {
+                                                    "description": "The peer's UDP port.",
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 65535
+                                                },
+                                                "allowed-ips": {
+                                                    "description": "Networks reached through this peer. Traffic to them is sent to this peer, and only these source addresses are accepted from it.",
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "uc-cidr",
+                                                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                                                    }
+                                                },
+                                                "persistent-keepalive": {
+                                                    "description": "Seconds between keepalive packets; 0 or absent means none. 25 keeps a tunnel open through NAT.",
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 65535
+                                                },
+                                                "route-allowed-ips": {
+                                                    "description": "Add routes to allowed-ips through this tunnel automatically. Otherwise routes come from the routing configuration.",
+                                                    "type": "boolean",
+                                                    "default": false
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "public-key"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "private-key"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

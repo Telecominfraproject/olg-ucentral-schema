@@ -1,0 +1,32 @@
+description: >-
+  One subnet pair: traffic between these two networks goes through the tunnel.
+type: object
+additionalProperties: false
+properties:
+  local-prefix:
+    description:
+      Network on this side, as a CIDR block. Same address family as remote-prefix.
+    type: string
+    format: uc-cidr
+    pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+    examples:
+      - 10.2.0.0/24
+  remote-prefix:
+    description:
+      Network on the peer's side, as a CIDR block.
+    type: string
+    format: uc-cidr
+    pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+    examples:
+      - 10.1.0.0/24
+  esp-group:
+    description:
+      Name of an entry in vpn.ipsec.esp-groups for this pair only. Defaults to the
+      peer's esp-group. The schema cannot check this; controllers should check it
+      before sending, and renderers must reject a configuration whose references do
+      not resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+required:
+  - local-prefix
+  - remote-prefix

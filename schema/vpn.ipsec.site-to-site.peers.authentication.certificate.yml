@@ -1,0 +1,38 @@
+description:
+  Each gateway presents a certificate signed by a CA the other trusts. Certificate
+  fields match main's interface.ssid.certificates and service.radius-proxy.
+type: object
+additionalProperties: false
+properties:
+  mode:
+    description:
+      This field must be set to certificate.
+    type: string
+    const: certificate
+  use-local-certificates:
+    description:
+      Use the device's own certificate bundle and ignore the certificate fields below.
+    type: boolean
+    default: false
+  ca-certificate:
+    description:
+      CA certificate(s) trusted to sign the peer's certificate, as base64 of the PEM
+      file.
+    type: string
+    format: uc-base64
+  certificate:
+    description:
+      This gateway's certificate, as base64 of the PEM file.
+    type: string
+    format: uc-base64
+  private-key:
+    description:
+      Private key of this gateway's certificate, as base64 of the PEM file.
+    type: string
+    format: uc-base64
+  private-key-password:
+    description:
+      Password needed to read the private key.
+    type: string
+required:
+  - mode

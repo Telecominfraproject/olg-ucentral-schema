@@ -1,0 +1,52 @@
+description:
+  How clients log in, and the certificate this gateway presents. Certificate
+  fields match main's interface.ssid.certificates and service.radius-proxy.
+type: object
+additionalProperties: false
+properties:
+  client-mode:
+    description: >-
+      Client login method: eap-mschapv2 (username and password from vpn.ipsec.users),
+      eap-tls or x509 (client certificate), or eap-radius (passed to a RADIUS server).
+    type: string
+    enum:
+      - eap-mschapv2
+      - eap-tls
+      - x509
+      - eap-radius
+    default: eap-mschapv2
+  local-id:
+    description:
+      Identity this gateway presents, usually the name in its certificate.
+    type: string
+  use-local-certificates:
+    description:
+      Use the device's own certificate bundle and ignore the certificate fields below.
+    type: boolean
+    default: false
+  ca-certificate:
+    description:
+      CA certificate(s) trusted to sign client certificates, as base64 of the PEM
+      file.
+    type: string
+    format: uc-base64
+  certificate:
+    description:
+      This gateway's certificate, as base64 of the PEM file.
+    type: string
+    format: uc-base64
+  private-key:
+    description:
+      Private key of this gateway's certificate, as base64 of the PEM file.
+    type: string
+    format: uc-base64
+  private-key-password:
+    description:
+      Password needed to read the private key.
+    type: string
+  radius:
+    description:
+      RADIUS server that checks client logins when client-mode is eap-radius,
+      typically in front of the company's user directory. Same server object as SSID
+      RADIUS authentication.
+    $ref: "https://ucentral.io/schema/v1/interface/ssid/radius/server/"

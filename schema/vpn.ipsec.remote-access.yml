@@ -1,0 +1,18 @@
+description: >-
+  Remote access: laptops and phones connect in, using the IKEv2 clients built into
+  common operating systems.
+type: object
+additionalProperties: false
+properties:
+  pools:
+    description:
+      Address pools handed out to connecting clients.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/remote-access/pools/"
+  connections:
+    description:
+      Ways clients may connect.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/remote-access/connections/"

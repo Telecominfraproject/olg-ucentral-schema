@@ -1,0 +1,44 @@
+description:
+  An ESP (phase 2) profile.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Profile name, referred to by connections.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  mode:
+    description:
+      tunnel carries whole packets between networks; transport protects traffic
+      between the two endpoints only.
+    type: string
+    enum:
+      - tunnel
+      - transport
+    default: tunnel
+  lifetime:
+    description:
+      Child SA lifetime in seconds before rekeying.
+    type: integer
+    minimum: 30
+    maximum: 86400
+    default: 3600
+  pfs:
+    description: >-
+      Perfect forward secrecy: run a fresh Diffie-Hellman exchange on each rekey,
+      using the IKE profile's group.
+    type: boolean
+    default: true
+  proposal:
+    description:
+      Accepted algorithm combinations, in order of preference.
+    type: array
+    minItems: 1
+    items:
+      $ref: "https://ucentral.io/schema/v1/vpn/ipsec/esp-groups/proposal/"
+    default:
+      - encryption: aes256gcm128
+        hash: sha256
+required:
+  - name

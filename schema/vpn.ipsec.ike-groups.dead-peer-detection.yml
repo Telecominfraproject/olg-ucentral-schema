@@ -1,0 +1,30 @@
+description: >-
+  Dead peer detection: probe an idle peer and act if it stops answering.
+type: object
+additionalProperties: false
+properties:
+  action:
+    description: >-
+      Action when the peer is declared dead: restart the connection, clear it, hold it
+      until traffic needs it, or none to disable detection.
+    type: string
+    enum:
+      - restart
+      - clear
+      - hold
+      - none
+    default: restart
+  interval:
+    description:
+      Seconds between probes.
+    type: integer
+    minimum: 2
+    maximum: 86400
+    default: 30
+  timeout:
+    description:
+      Seconds without an answer before the peer is declared dead.
+    type: integer
+    minimum: 2
+    maximum: 86400
+    default: 120

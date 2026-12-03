@@ -1,0 +1,18 @@
+description:
+  Both gateways are configured with the same secret.
+type: object
+additionalProperties: false
+properties:
+  mode:
+    description:
+      This field must be set to pre-shared-key.
+    type: string
+    const: pre-shared-key
+  pre-shared-key:
+    description:
+      The shared secret. Use a long random value.
+    type: string
+    minLength: 8
+required:
+  - mode
+  - pre-shared-key

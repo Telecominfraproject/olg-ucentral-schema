@@ -1,0 +1,56 @@
+description:
+  A remote-access connection.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Connection name.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  local-address:
+    description:
+      Local address that accepts connections. Defaults to the address of the upstream
+      interface.
+    type: string
+    format: uc-ip
+  remote-address:
+    description:
+      Accept clients only from this address. Leave out to accept clients from
+      anywhere.
+    type: string
+    format: uc-ip
+  remote-id:
+    description:
+      Identity clients must present. Leave out to accept any identity that
+      authenticates.
+    type: string
+  ike-group:
+    description:
+      Name of an entry in vpn.ipsec.ike-groups. The schema cannot check this;
+      controllers should check it before sending, and renderers must reject a
+      configuration whose references do not resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  esp-group:
+    description:
+      Name of an entry in vpn.ipsec.esp-groups. The schema cannot check this;
+      controllers should check it before sending, and renderers must reject a
+      configuration whose references do not resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  pool:
+    description:
+      Name of an entry in vpn.ipsec.remote-access.pools. The schema cannot check this;
+      controllers should check it before sending, and renderers must reject a
+      configuration whose references do not resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  authentication:
+    $ref: "https://ucentral.io/schema/v1/vpn/ipsec/remote-access/connections/authentication/"
+required:
+  - name
+  - ike-group
+  - esp-group
+  - pool
+  - authentication

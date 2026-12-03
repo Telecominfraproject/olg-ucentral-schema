@@ -1,0 +1,30 @@
+description: >-
+  Makes the tunnel route-based: it also appears as a named interface that firewall
+  zones and routes can use, like a WireGuard tunnel. Leave out for a policy-based
+  tunnel, where traffic matching a subnet pair is encrypted automatically.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Interface name, used by firewall zones and routes. Must be unique across
+      interfaces and tunnels. At most 15 characters, so it can name the device.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]{0,14}$"
+  addresses:
+    description:
+      Optional addresses on the tunnel interface, as CIDR blocks. Needed only when a
+      routing protocol runs over the tunnel.
+    type: array
+    items:
+      type: string
+      format: uc-cidr
+      pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+  mtu:
+    description:
+      Interface MTU. The range matches main's GRE tunnels.
+    type: integer
+    minimum: 1280
+    maximum: 1500
+required:
+  - name

@@ -1,0 +1,63 @@
+description:
+  One IKE algorithm combination.
+type: object
+additionalProperties: false
+properties:
+  encryption:
+    description:
+      Encryption algorithm. The gcm, ccm and chacha20poly1305 variants are
+      authenticated encryption (AEAD). 3des is deprecated (RFC 8247, RFC 8221) and
+      kept only for legacy peers.
+    type: string
+    enum:
+      - aes128
+      - aes256
+      - aes128gcm128
+      - aes256gcm128
+      - aes128ccm128
+      - aes256ccm128
+      - chacha20poly1305
+      - 3des
+  hash:
+    description:
+      Integrity and pseudo-random function algorithm. With an AEAD cipher it is used
+      only as the pseudo-random function. sha1 is deprecated (RFC 8247) and kept only
+      for legacy peers.
+    type: string
+    enum:
+      - sha256
+      - sha384
+      - sha512
+      - sha1
+  dh-group:
+    description:
+      Diffie-Hellman group (IANA number). 19-21 and 31 are elliptic-curve; 14-18 are
+      MODP. Groups 1, 2, 5, 22, 23 and 24 are deprecated (RFC 8247) and kept only for
+      legacy peers.
+    type: integer
+    enum:
+      - 14
+      - 15
+      - 16
+      - 17
+      - 18
+      - 19
+      - 20
+      - 21
+      - 25
+      - 26
+      - 27
+      - 28
+      - 29
+      - 30
+      - 31
+      - 1
+      - 2
+      - 5
+      - 22
+      - 23
+      - 24
+required:
+  - encryption
+  - hash
+  - dh-group
