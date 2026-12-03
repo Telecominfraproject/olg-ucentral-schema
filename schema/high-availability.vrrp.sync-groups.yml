@@ -1,0 +1,23 @@
+description:
+  Groups that change state together.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Sync group name.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  members:
+    description:
+      Names of entries in groups. The schema cannot check this; controllers should
+      check it before sending, and renderers must reject a configuration whose
+      references do not resolve.
+    type: array
+    minItems: 2
+    items:
+      type: string
+      pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+required:
+  - name
+  - members

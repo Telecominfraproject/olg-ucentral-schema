@@ -1518,6 +1518,99 @@ function instantiateRadio(location, value, errors) {
 	return value;
 }
 
+function instantiateInterfaceRateLimit(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseDownload(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100000)
+					push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "download")) {
+			obj.download = parseDownload(location + "/download", value["download"], errors);
+		}
+
+		function parseUpload(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100000)
+					push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "upload")) {
+			obj.upload = parseUpload(location + "/upload", value["upload"], errors);
+		}
+
+		function parseClientDownload(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100000)
+					push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "client-download")) {
+			obj.client_download = parseClientDownload(location + "/client-download", value["client-download"], errors);
+		}
+
+		function parseClientUpload(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100000)
+					push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "client-upload")) {
+			obj.client_upload = parseClientUpload(location + "/client-upload", value["client-upload"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function instantiateInterfaceVlan(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -2700,6 +2793,34 @@ function instantiateInterfaceIpv6(location, value, errors) {
 
 		if (exists(value, "dhcpv6")) {
 			obj.dhcpv6 = instantiateInterfaceIpv6Dhcpv6(location + "/dhcpv6", value["dhcpv6"], errors);
+		}
+
+		function parseUseDns(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchIpv6(value))
+							push(errors, [ location, "must be a valid IPv6 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "use-dns")) {
+			obj.use_dns = parseUseDns(location + "/use-dns", value["use-dns"], errors);
 		}
 
 		function parsePortForward(location, value, errors) {
@@ -6833,6 +6954,10 @@ function instantiateInterface(location, value, errors) {
 			obj.mtu = parseMtu(location + "/mtu", value["mtu"], errors);
 		}
 
+		if (exists(value, "rate-limit")) {
+			obj.rate_limit = instantiateInterfaceRateLimit(location + "/rate-limit", value["rate-limit"], errors);
+		}
+
 		function parseServices(location, value, errors) {
 			if (type(value) == "array") {
 				function parseItem(location, value, errors) {
@@ -10727,6 +10852,479 @@ function instantiateServiceDhcpInject(location, value, errors) {
 	return value;
 }
 
+function instantiateServiceFlowExportNetflowCollectors(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcHost(value))
+					push(errors, [ location, "must be a valid hostname or IP address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+		else {
+			obj.port = 2055;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServiceFlowExportNetflow(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseVersion(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "ipfix", "v9", "v5" ]))
+				push(errors, [ location, "must be one of \"ipfix\", \"v9\" or \"v5\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "version")) {
+			obj.version = parseVersion(location + "/version", value["version"], errors);
+		}
+		else {
+			obj.version = "ipfix";
+		}
+
+		function parseCollectors(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				return map(value, (item, i) => instantiateServiceFlowExportNetflowCollectors(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "collectors")) {
+			obj.collectors = parseCollectors(location + "/collectors", value["collectors"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseActiveTimeout(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 3600)
+					push(errors, [ location, "must be lower than or equal to 3600" ]);
+
+				if (value < 10)
+					push(errors, [ location, "must be bigger than or equal to 10" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "active-timeout")) {
+			obj.active_timeout = parseActiveTimeout(location + "/active-timeout", value["active-timeout"], errors);
+		}
+		else {
+			obj.active_timeout = 60;
+		}
+
+		function parseInactiveTimeout(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 600)
+					push(errors, [ location, "must be lower than or equal to 600" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "inactive-timeout")) {
+			obj.inactive_timeout = parseInactiveTimeout(location + "/inactive-timeout", value["inactive-timeout"], errors);
+		}
+		else {
+			obj.inactive_timeout = 15;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServiceFlowExport(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "netflow")) {
+			obj.netflow = instantiateServiceFlowExportNetflow(location + "/netflow", value["netflow"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServiceDnsConditionalForwarding(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseDomain(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^([A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?[.])*[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?$")))
+					push(errors, [ location, "must match regular expression /^([A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?[.])*[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9])?$/" ]);
+
+				if (length(value) > 253)
+					push(errors, [ location, "must be at most 253 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "domain")) {
+			obj.domain = parseDomain(location + "/domain", value["domain"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseServers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchUcIp(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "servers")) {
+			obj.servers = parseServers(location + "/servers", value["servers"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServiceDns(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseLocalDomain(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchHostname(value))
+					push(errors, [ location, "must be a valid hostname" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-domain")) {
+			obj.local_domain = parseLocalDomain(location + "/local-domain", value["local-domain"], errors);
+		}
+
+		function parseConditionalForwarding(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateServiceDnsConditionalForwarding(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "conditional-forwarding")) {
+			obj.conditional_forwarding = parseConditionalForwarding(location + "/conditional-forwarding", value["conditional-forwarding"], errors);
+		}
+
+		function parseAllowFrom(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+							push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+						if (!matchUcCidr(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 CIDR" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "allow-from")) {
+			obj.allow_from = parseAllowFrom(location + "/allow-from", value["allow-from"], errors);
+		}
+
+		function parseListenInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (length(value) < 1)
+							push(errors, [ location, "must be at least 1 characters long" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "listen-interfaces")) {
+			obj.listen_interfaces = parseListenInterfaces(location + "/listen-interfaces", value["listen-interfaces"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServiceTrafficShapingMacPolicies(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseMac(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcMac(value))
+					push(errors, [ location, "must be a valid MAC address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mac")) {
+			obj.mac = parseMac(location + "/mac", value["mac"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDownload(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100000)
+					push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "download")) {
+			obj.download = parseDownload(location + "/download", value["download"], errors);
+		}
+
+		function parseUpload(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 100000)
+					push(errors, [ location, "must be lower than or equal to 100000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "upload")) {
+			obj.upload = parseUpload(location + "/upload", value["upload"], errors);
+		}
+
+		function parseDescription(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "description")) {
+			obj.description = parseDescription(location + "/description", value["description"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateServiceTrafficShaping(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseMode(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "shaper", "policer" ]))
+				push(errors, [ location, "must be one of \"shaper\" or \"policer\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mode")) {
+			obj.mode = parseMode(location + "/mode", value["mode"], errors);
+		}
+		else {
+			obj.mode = "shaper";
+		}
+
+		function parseMacPolicies(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateServiceTrafficShapingMacPolicies(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mac-policies")) {
+			obj.mac_policies = parseMacPolicies(location + "/mac-policies", value["mac-policies"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function instantiateService(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -10844,6 +11442,18 @@ function instantiateService(location, value, errors) {
 
 		if (exists(value, "dhcp-inject")) {
 			obj.dhcp_inject = instantiateServiceDhcpInject(location + "/dhcp-inject", value["dhcp-inject"], errors);
+		}
+
+		if (exists(value, "flow-export")) {
+			obj.flow_export = instantiateServiceFlowExport(location + "/flow-export", value["flow-export"], errors);
+		}
+
+		if (exists(value, "dns")) {
+			obj.dns = instantiateServiceDns(location + "/dns", value["dns"], errors);
+		}
+
+		if (exists(value, "traffic-shaping")) {
+			obj.traffic_shaping = instantiateServiceTrafficShaping(location + "/traffic-shaping", value["traffic-shaping"], errors);
 		}
 
 		return obj;
@@ -12487,6 +13097,490 @@ function instantiateNat(location, value, errors) {
 	return value;
 }
 
+function instantiateHighAvailabilityVrrpGroupsTrack(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (length(value) < 1)
+							push(errors, [ location, "must be at least 1 characters long" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interfaces")) {
+			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateHighAvailabilityVrrpGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseInterface(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interface")) {
+			obj.interface = parseInterface(location + "/interface", value["interface"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseVrid(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "vrid")) {
+			obj.vrid = parseVrid(location + "/vrid", value["vrid"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePriority(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "priority")) {
+			obj.priority = parsePriority(location + "/priority", value["priority"], errors);
+		}
+		else {
+			obj.priority = 100;
+		}
+
+		function parseVirtualAddresses(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) < 1)
+						push(errors, [ location, "must have at least 1 items" ]);
+
+					function parseItem(location, value, errors) {
+						if (type(value) == "string") {
+							if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+								push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+							if (!matchUcCidr4(value))
+								push(errors, [ location, "must be a valid IPv4 CIDR" ]);
+
+						}
+
+						if (type(value) != "string")
+							push(errors, [ location, "must be of type string" ]);
+
+						return value;
+					}
+
+					return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+				}
+
+				if (type(value) != "array")
+					push(errors, [ location, "must be of type array" ]);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) < 1)
+						push(errors, [ location, "must have at least 1 items" ]);
+
+					function parseItem(location, value, errors) {
+						if (type(value) == "string") {
+							if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+								push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+							if (!matchUcCidr6(value))
+								push(errors, [ location, "must be a valid IPv6 CIDR" ]);
+
+						}
+
+						if (type(value) != "string")
+							push(errors, [ location, "must be of type string" ]);
+
+						return value;
+					}
+
+					return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+				}
+
+				if (type(value) != "array")
+					push(errors, [ location, "must be of type array" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success != 1) {
+				if (length(verrors))
+					push(errors, [ location, "must match exactly one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "virtual-addresses")) {
+			obj.virtual_addresses = parseVirtualAddresses(location + "/virtual-addresses", value["virtual-addresses"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parsePreempt(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "preempt")) {
+			obj.preempt = parsePreempt(location + "/preempt", value["preempt"], errors);
+		}
+		else {
+			obj.preempt = true;
+		}
+
+		function parsePreemptDelay(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 1000)
+					push(errors, [ location, "must be lower than or equal to 1000" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "preempt-delay")) {
+			obj.preempt_delay = parsePreemptDelay(location + "/preempt-delay", value["preempt-delay"], errors);
+		}
+
+		function parseAdvertiseInterval(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "advertise-interval")) {
+			obj.advertise_interval = parseAdvertiseInterval(location + "/advertise-interval", value["advertise-interval"], errors);
+		}
+		else {
+			obj.advertise_interval = 1;
+		}
+
+		function parsePeerAddresses(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!matchUcIp(value))
+							push(errors, [ location, "must be a valid IPv4 or IPv6 address" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "peer-addresses")) {
+			obj.peer_addresses = parsePeerAddresses(location + "/peer-addresses", value["peer-addresses"], errors);
+		}
+
+		if (exists(value, "track")) {
+			obj.track = instantiateHighAvailabilityVrrpGroupsTrack(location + "/track", value["track"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateHighAvailabilityVrrpSyncGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMembers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 2)
+					push(errors, [ location, "must have at least 2 items" ]);
+
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+							push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "members")) {
+			obj.members = parseMembers(location + "/members", value["members"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateHighAvailabilityVrrp(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseVersion(location, value, errors) {
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			if (!(value in [ 2, 3 ]))
+				push(errors, [ location, "must be one of 2 or 3" ]);
+
+			return value;
+		}
+
+		if (exists(value, "version")) {
+			obj.version = parseVersion(location + "/version", value["version"], errors);
+		}
+		else {
+			obj.version = 3;
+		}
+
+		function parseGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateHighAvailabilityVrrpGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "groups")) {
+			obj.groups = parseGroups(location + "/groups", value["groups"], errors);
+		}
+
+		function parseSyncGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateHighAvailabilityVrrpSyncGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "sync-groups")) {
+			obj.sync_groups = parseSyncGroups(location + "/sync-groups", value["sync-groups"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateHighAvailability(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "vrrp")) {
+			obj.vrrp = instantiateHighAvailabilityVrrp(location + "/vrrp", value["vrrp"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function newUCentralState(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -12612,6 +13706,10 @@ function newUCentralState(location, value, errors) {
 
 		if (exists(value, "nat")) {
 			obj.nat = instantiateNat(location + "/nat", value["nat"], errors);
+		}
+
+		if (exists(value, "high-availability")) {
+			obj.high_availability = instantiateHighAvailability(location + "/high-availability", value["high-availability"], errors);
 		}
 
 		return obj;

@@ -1,0 +1,28 @@
+description:
+  A limit for one device.
+type: object
+additionalProperties: false
+properties:
+  mac:
+    description:
+      Device MAC address.
+    type: string
+    format: uc-mac
+  download:
+    description:
+      Download limit, in whole Mbps; 0 means no limit.
+    type: integer
+    minimum: 0
+    maximum: 100000
+  upload:
+    description:
+      Upload limit, in whole Mbps; 0 means no limit.
+    type: integer
+    minimum: 0
+    maximum: 100000
+  description:
+    description:
+      Free-text note.
+    type: string
+required:
+  - mac

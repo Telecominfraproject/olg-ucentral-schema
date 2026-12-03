@@ -1,0 +1,16 @@
+description:
+  What this gateway watches to decide whether it may stay master. If a tracked
+  interface is down, the group goes to fault and the other gateway takes over.
+type: object
+additionalProperties: false
+properties:
+  interfaces:
+    description:
+      Tracked interfaces, typically the upstream. An interface's name field, or a
+      tunnel name. The schema cannot check this; controllers should check it before
+      sending, and renderers must reject a configuration whose references do not
+      resolve.
+    type: array
+    items:
+      type: string
+      minLength: 1

@@ -1,0 +1,83 @@
+description:
+  One virtual address group.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Group name, referred to by sync groups.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  interface:
+    description:
+      Interface the virtual addresses live on. An interface's name field, or a tunnel
+      name. The schema cannot check this; controllers should check it before sending,
+      and renderers must reject a configuration whose references do not resolve.
+    type: string
+    minLength: 1
+  vrid:
+    description:
+      Virtual router ID, the same on every gateway in the group and unique on the
+      network segment.
+    type: integer
+    minimum: 1
+    maximum: 255
+  priority:
+    description:
+      Election priority; the highest becomes master.
+    type: integer
+    minimum: 1
+    maximum: 255
+    default: 100
+  virtual-addresses:
+    description:
+      Shared addresses, as CIDR blocks, all IPv4 or all IPv6. For both families use
+      two groups in one sync group.
+    oneOf:
+      - type: array
+        minItems: 1
+        items:
+          type: string
+          format: uc-cidr4
+          pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+      - type: array
+        minItems: 1
+        items:
+          type: string
+          format: uc-cidr6
+          pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+    examples:
+      - [ "192.168.1.1/24" ]
+  preempt:
+    description:
+      Take master back when this gateway has the higher priority again.
+    type: boolean
+    default: true
+  preempt-delay:
+    description:
+      Seconds to wait before taking master back.
+    type: integer
+    minimum: 0
+    maximum: 1000
+  advertise-interval:
+    description:
+      Seconds between advertisements; failover takes about three intervals.
+    type: integer
+    minimum: 1
+    maximum: 255
+    default: 1
+  peer-addresses:
+    description:
+      Send advertisements to these addresses (unicast) instead of multicast, for
+      networks where multicast does not work.
+    type: array
+    items:
+      type: string
+      format: uc-ip
+  track:
+    $ref: "https://ucentral.io/schema/v1/high-availability/vrrp/groups/track/"
+required:
+  - name
+  - interface
+  - vrid
+  - virtual-addresses

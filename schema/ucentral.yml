@@ -45,3 +45,5 @@ properties:
     additionalProperties: true
   nat:
     $ref: "https://ucentral.io/schema/v1/nat/"
+  high-availability:
+    $ref: "https://ucentral.io/schema/v1/high-availability/"

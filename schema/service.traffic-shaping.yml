@@ -1,0 +1,22 @@
+description:
+  How bandwidth limits are enforced, and limits for individual devices. Segment
+  and per-client limits are set on each interface (rate-limit); the uplink's line
+  speed in services.quality-of-service.
+type: object
+additionalProperties: false
+properties:
+  mode:
+    description:
+      shaper queues and paces traffic to the limit (smoother, more CPU); policer drops
+      traffic above the limit (less CPU).
+    type: string
+    enum:
+      - shaper
+      - policer
+    default: shaper
+  mac-policies:
+    description:
+      Limits for individual devices, by MAC address.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/service/traffic-shaping/mac-policies/"

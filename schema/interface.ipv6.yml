@@ -50,6 +50,16 @@ properties:
     minimum: 0
   dhcpv6:
     $ref: "https://ucentral.io/schema/v1/interface/ipv6/dhcpv6/"
+  use-dns:
+    description:
+      IPv6 DNS servers the device itself uses, instead of those learnt from the
+      upstream. The IPv6 counterpart of the IPv4 use-dns.
+    type: array
+    items:
+      type: string
+      format: ipv6
+      examples:
+      - 2606:4700:4700::1111
   port-forward:
     type: array
     items:

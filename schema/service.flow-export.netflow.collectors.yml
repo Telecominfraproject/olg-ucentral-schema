@@ -1,0 +1,19 @@
+description:
+  A flow collector.
+type: object
+additionalProperties: false
+properties:
+  address:
+    description:
+      Collector hostname or IP address.
+    type: string
+    format: uc-host
+  port:
+    description:
+      Collector UDP port.
+    type: integer
+    minimum: 1
+    maximum: 65535
+    default: 2055
+required:
+  - address

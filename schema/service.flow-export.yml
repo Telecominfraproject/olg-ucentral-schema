@@ -1,0 +1,9 @@
+description: >-
+  Flow export: send records of traffic flows (who talked to whom, how much) to a
+  collector for visibility and capacity planning. Enabled on an interface by
+  adding "flow-export" to its services list.
+type: object
+additionalProperties: false
+properties:
+  netflow:
+    $ref: "https://ucentral.io/schema/v1/service/flow-export/netflow/"

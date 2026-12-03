@@ -1,0 +1,10 @@
+description: >-
+  High availability: two or more gateways at one site share virtual addresses, so
+  a backup takes over if the master fails. Not every platform supports this; a
+  renderer whose platform does not ignores it and applies the rest of the
+  configuration.
+type: object
+additionalProperties: false
+properties:
+  vrrp:
+    $ref: "https://ucentral.io/schema/v1/high-availability/vrrp/"
