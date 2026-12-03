@@ -1,0 +1,81 @@
+description:
+  A BGP neighbor.
+type: object
+additionalProperties: false
+properties:
+  address:
+    description:
+      Neighbor IP address.
+    type: string
+    format: uc-ip
+  remote-as:
+    description:
+      Neighbor's autonomous system number. Equal to local-as for internal BGP.
+    type: integer
+    minimum: 1
+    maximum: 4294967295
+  port:
+    description:
+      Neighbor TCP port.
+    type: integer
+    minimum: 1
+    maximum: 65535
+    default: 179
+  update-source:
+    description: >-
+      Source of the session: a local IP address, or an interface or tunnel name (an
+      interface's name field). The schema cannot check this; controllers should check
+      it before sending, and renderers must reject a configuration whose references do
+      not resolve.
+    type: string
+    minLength: 1
+  passive:
+    description:
+      Wait for the neighbor to connect instead of connecting out.
+    type: boolean
+    default: false
+  ebgp-multihop:
+    description:
+      Allow an external neighbor this many hops away, instead of directly connected.
+    type: integer
+    minimum: 1
+    maximum: 255
+  password:
+    description:
+      Shared secret protecting the session (TCP MD5 signature, RFC 2385), the session
+      protection common to the supported platforms.
+    type: string
+    pattern: "^[!-~]{1,80}$"
+  keepalive:
+    description:
+      Seconds between keepalive messages.
+    type: integer
+    minimum: 0
+    maximum: 65535
+  hold-time:
+    description:
+      Seconds without messages before the session is declared down; 0 disables it. At
+      least three times keepalive.
+    anyOf:
+      - type: integer
+        const: 0
+      - type: integer
+        minimum: 3
+        maximum: 65535
+  advertisement-interval:
+    description:
+      Minimum seconds between route updates to this neighbor.
+    type: integer
+    minimum: 0
+    maximum: 600
+  peer-params:
+    description:
+      Per address family settings. Leave out for unicast in the neighbor address's own
+      family with default settings, which on an external session accepts and
+      advertises nothing until import and export lists are given.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/bgp/neighbors/peer-params/"
+required:
+  - address
+  - remote-as

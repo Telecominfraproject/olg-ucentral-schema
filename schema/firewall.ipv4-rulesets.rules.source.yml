@@ -1,0 +1,38 @@
+description:
+  Source conditions of the rule.
+type: object
+additionalProperties: false
+properties:
+  address:
+    description: >-
+      Source IPv4 address, CIDR block or range (start-end). A leading ! negates it:
+      the rule then matches every address except these.
+    type: string
+    format: uc-ipmatch4
+    examples:
+      - "192.168.1.10"
+      - "192.168.1.0/24"
+      - "192.168.1.204-192.168.1.211"
+      - "!192.168.1.0/24"
+  port:
+    description:
+      Source port or port range (start-end). Needs protocol tcp, udp, tcp_udp or
+      sctp; renderers must reject a port with no protocol or any other protocol.
+    type:
+      - integer
+      - string
+    minimum: 0
+    maximum: 65535
+    format: uc-portrange
+    examples:
+      - 443
+      - 1024-65535
+  mac-address:
+    description:
+      Source MAC address.
+    type: string
+    format: uc-mac
+    examples:
+      - 98:e7:9a:27:fe:49
+  group:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/source/group/"

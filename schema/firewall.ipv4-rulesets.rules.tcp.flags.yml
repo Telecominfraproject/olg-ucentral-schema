@@ -1,0 +1,31 @@
+description:
+  TCP flags that must be set or must not be set.
+type: object
+additionalProperties: false
+properties:
+  set:
+    description:
+      Flags that must be set.
+    type: array
+    items:
+      type: string
+      enum:
+        - syn
+        - ack
+        - fin
+        - rst
+        - urg
+        - psh
+  not-set:
+    description:
+      Flags that must not be set.
+    type: array
+    items:
+      type: string
+      enum:
+        - syn
+        - ack
+        - fin
+        - rst
+        - urg
+        - psh

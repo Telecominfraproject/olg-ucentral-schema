@@ -1,0 +1,52 @@
+description:
+  A named, ordered list of networks. The first rule that matches a route decides;
+  a route that matches no rule is denied.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      List name, referred to by BGP neighbors.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  address-family:
+    description:
+      Family of the networks in this list.
+    type: string
+    enum:
+      - ipv4
+      - ipv6
+  rules:
+    description:
+      Rules, checked in order.
+    type: array
+    minItems: 1
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/prefix-lists/rules/"
+required:
+  - name
+  - address-family
+  - rules
+oneOf:
+  - properties:
+      address-family:
+        const: ipv4
+      rules:
+        items:
+          properties:
+            prefix:
+              format: uc-cidr4
+              pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+            ge:
+              maximum: 32
+            le:
+              maximum: 32
+  - properties:
+      address-family:
+        const: ipv6
+      rules:
+        items:
+          properties:
+            prefix:
+              format: uc-cidr6
+              pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"

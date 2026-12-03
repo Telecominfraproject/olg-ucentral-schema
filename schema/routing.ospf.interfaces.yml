@@ -1,0 +1,64 @@
+description:
+  An interface running OSPFv2.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      An interface's name field, or a tunnel name (WireGuard or route-based IPsec).
+      The schema cannot check this; controllers should check it before sending, and
+      renderers must reject a configuration whose references do not resolve.
+    type: string
+    minLength: 1
+  area:
+    description:
+      Area this interface belongs to.
+    type: string
+    pattern: "^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$"
+  cost:
+    description:
+      Cost of this interface; lower is preferred.
+    type: integer
+    minimum: 1
+    maximum: 65535
+  passive:
+    description:
+      Advertise this interface's network but form no neighbors on it.
+    type: boolean
+    default: false
+  network-type:
+    description:
+      Link type; affects neighbor discovery and designated-router election.
+    type: string
+    enum:
+      - broadcast
+      - point-to-point
+      - non-broadcast
+      - point-to-multipoint
+  priority:
+    description:
+      Priority in designated-router election; 0 never becomes designated router.
+    type: integer
+    minimum: 0
+    maximum: 255
+    default: 1
+  hello-interval:
+    description:
+      Seconds between hello packets. Must match the neighbors.
+    type: integer
+    minimum: 1
+    maximum: 65535
+    default: 10
+  dead-interval:
+    description:
+      Seconds without hellos before a neighbor is declared down. Must match the
+      neighbors.
+    type: integer
+    minimum: 1
+    maximum: 65535
+    default: 40
+  authentication:
+    $ref: "https://ucentral.io/schema/v1/routing/ospf/interfaces/authentication/"
+required:
+  - name
+  - area

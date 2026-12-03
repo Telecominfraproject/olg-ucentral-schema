@@ -1,0 +1,20 @@
+description:
+  Other routes to advertise in OSPFv2.
+type: object
+additionalProperties: false
+properties:
+  connected:
+    description:
+      Directly connected networks.
+    type: boolean
+    default: false
+  static:
+    description:
+      Static routes.
+    type: boolean
+    default: false
+  bgp:
+    description:
+      Routes learnt from BGP.
+    type: boolean
+    default: false

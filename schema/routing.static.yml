@@ -1,0 +1,17 @@
+description:
+  Static routes.
+type: object
+additionalProperties: false
+properties:
+  ipv4-rules:
+    description:
+      IPv4 static routes.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/static/ipv4-rules/"
+  ipv6-rules:
+    description:
+      IPv6 static routes.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/static/ipv6-rules/"

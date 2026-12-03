@@ -1,0 +1,37 @@
+description:
+  A named list of IPv4 rules. Rules are checked in ascending rule-number order and
+  the first matching rule decides; if none matches, default-action applies. A
+  negated address matches almost everything, so place rules with negated addresses
+  after the more specific rules they could otherwise shadow.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Ruleset name, referred to by zone policies.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  description:
+    description:
+      Free-text note for operators.
+    type: string
+  default-action:
+    description:
+      Action for traffic that no rule matches.
+    type: string
+    enum:
+      - accept
+      - drop
+      - reject
+    default: drop
+  default-log:
+    description:
+      Log traffic handled by the default action.
+    type: boolean
+    default: false
+  rules:
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/"
+required:
+  - name

@@ -1,0 +1,7 @@
+description:
+  Interface authentication, protecting against forged routes. The same on every
+  router on the link.
+oneOf:
+  - $ref: "https://ucentral.io/schema/v1/routing/ospf/interfaces/authentication/plaintext/"
+  - $ref: "https://ucentral.io/schema/v1/routing/ospf/interfaces/authentication/md5/"
+  - $ref: "https://ucentral.io/schema/v1/routing/ospf/interfaces/authentication/hmac-sha-256/"

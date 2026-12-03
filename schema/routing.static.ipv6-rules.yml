@@ -1,0 +1,22 @@
+description:
+  Routes to one IPv6 destination.
+type: object
+additionalProperties: false
+properties:
+  destination:
+    description:
+      Destination network, as a CIDR block.
+    type: string
+    format: uc-cidr6
+    pattern: "^[0-9A-Fa-f:.]+/[0-9]+$"
+  routes:
+    description:
+      Ways to reach the destination. With several, the lowest distance wins and the
+      others take over if it fails.
+    type: array
+    minItems: 1
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/static/ipv6-rules/routes/"
+required:
+  - destination
+  - routes

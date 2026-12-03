@@ -48,6 +48,9 @@ cat > "$schema_file" <<'__SCHEMA__'
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"description": "OpenWrt uCentral schema",
 	"type": "object",
+	"required": [
+		"interfaces"
+	],
 	"properties": {
 		"strict": {
 			"description": "The device will reject any configuration that causes warnings if strict mode is enabled.",
@@ -83,7 +86,20 @@ cat > "$schema_file" <<'__SCHEMA__'
 			}
 		},
 		"interfaces": {
+			"description": "The logical interfaces. Required, and at least one must have the upstream role, so the device always has a WAN-facing interface.",
 			"type": "array",
+			"minItems": 1,
+			"contains": {
+				"type": "object",
+				"properties": {
+					"role": {
+						"const": "upstream"
+					}
+				},
+				"required": [
+					"role"
+				]
+			},
 			"items": {
 				"$ref": "#/$defs/interface"
 			}
@@ -106,6 +122,12 @@ cat > "$schema_file" <<'__SCHEMA__'
 		},
 		"nat": {
 			"$ref": "#/$defs/nat"
+		},
+		"firewall": {
+			"$ref": "#/$defs/firewall"
+		},
+		"routing": {
+			"$ref": "#/$defs/routing"
 		}
 	},
 	"$defs": {
@@ -265,6 +287,14 @@ cat > "$schema_file" <<'__SCHEMA__'
 					"format": "uc-cidr6",
 					"examples": [
 						"fdca:1234:4567::/48"
+					]
+				},
+				"router-id": {
+					"description": "Router ID that names this device to BGP and OSPF neighbors, written like an IPv4 address. Used by every routing protocol. If left out, the routing daemon picks one (typically the highest loopback or interface address).",
+					"type": "string",
+					"format": "ipv4",
+					"examples": [
+						"10.255.0.1"
 					]
 				},
 				"wireless-multimedia": {
@@ -777,6 +807,60 @@ cat > "$schema_file" <<'__SCHEMA__'
 					}
 				}
 			}
+		},
+		"interface.health-check": {
+			"description": "Checks that an upstream interface actually reaches the internet, not just that its link is up, by probing targets through it. When it fails, the interface counts as down for policy routing (failover and balancing), for metric-based failover, and for anything else that tracks the interface's state. Only meaningful on upstream interfaces; ignored on others. Not every platform supports this; a renderer whose platform does not ignores it and applies the rest of the configuration.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"targets": {
+					"description": "Hosts probed through this interface. Use several independent ones so a single host being down does not fail the link.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string",
+						"format": "uc-host"
+					},
+					"examples": [
+						[
+							"1.1.1.1",
+							"8.8.8.8",
+							"208.67.222.222"
+						]
+					]
+				},
+				"reliability": {
+					"description": "How many targets must answer for a check to pass.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 16,
+					"default": 1
+				},
+				"interval": {
+					"description": "Seconds between checks.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 3600,
+					"default": 5
+				},
+				"failures": {
+					"description": "Consecutive failed checks before the interface is marked down.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 100,
+					"default": 3
+				},
+				"recoveries": {
+					"description": "Consecutive passed checks before it is marked up again.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 100,
+					"default": 3
+				}
+			},
+			"required": [
+				"targets"
+			]
 		},
 		"interface.vlan": {
 			"description": "This section describes the vlan behaviour of a logical network interface.",
@@ -2804,6 +2888,9 @@ cat > "$schema_file" <<'__SCHEMA__'
 					"type": "integer",
 					"maximum": 1600,
 					"minimum": 1280
+				},
+				"health-check": {
+					"$ref": "#/$defs/interface.health-check"
 				},
 				"services": {
 					"description": "The services that shall be offered on this logical interface. These are just strings such as \"ssh\", \"lldp\", \"mdns\"",
@@ -5057,6 +5144,2686 @@ cat > "$schema_file" <<'__SCHEMA__'
 					}
 				}
 			}
+		},
+		"firewall.zones": {
+			"description": "A firewall zone: a named set of interfaces, or the gateway itself (local-zone).",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Zone name, referred to by zone policies.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+					"examples": [
+						"lan",
+						"guest"
+					]
+				},
+				"interfaces": {
+					"description": "Interfaces in this zone, each given as an interface's name field or the name of a tunnel (such as a VPN tunnel). Each must be unique across all interfaces and tunnels. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose names do not resolve.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1
+					},
+					"examples": [
+						[
+							"LAN",
+							"Guest WiFi"
+						]
+					]
+				},
+				"local-zone": {
+					"description": "This zone is the gateway itself: policies to and from it control traffic addressed to or sent by the gateway (management, DNS, VPN endpoints). A local zone has no interfaces.",
+					"type": "boolean",
+					"default": false
+				},
+				"default-action": {
+					"description": "Action for traffic between two interfaces of this same zone.",
+					"type": "string",
+					"enum": [
+						"accept",
+						"drop",
+						"reject"
+					],
+					"default": "drop"
+				}
+			},
+			"required": [
+				"name"
+			],
+			"anyOf": [
+				{
+					"properties": {
+						"local-zone": {
+							"const": false
+						}
+					}
+				},
+				{
+					"properties": {
+						"interfaces": {
+							"maxItems": 0
+						}
+					}
+				}
+			]
+		},
+		"firewall.zone-policies": {
+			"description": "Applies a ruleset to traffic going from one zone to another. Traffic between two zones with no policy is dropped.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"from": {
+					"description": "Source zone. Must match the name of a defined zone. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"to": {
+					"description": "Destination zone. Must match the name of a defined zone. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"ruleset": {
+					"description": "Ruleset that judges this traffic: an IPv4 and/or IPv6 ruleset of this name. Must match the name of a defined ruleset. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				}
+			},
+			"required": [
+				"from",
+				"to",
+				"ruleset"
+			]
+		},
+		"firewall.ipv4-rulesets.rules.source.group": {
+			"description": "Match the source against named groups from firewall.groups.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address-group": {
+					"description": "Name of an entry in firewall.groups.ipv4-address-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"network-group": {
+					"description": "Name of an entry in firewall.groups.ipv4-network-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"port-group": {
+					"description": "Name of an entry in firewall.groups.port-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.source": {
+			"description": "Source conditions of the rule.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Source IPv4 address, CIDR block or range (start-end). A leading ! negates it: the rule then matches every address except these.",
+					"type": "string",
+					"format": "uc-ipmatch4",
+					"examples": [
+						"192.168.1.10",
+						"192.168.1.0/24",
+						"192.168.1.204-192.168.1.211",
+						"!192.168.1.0/24"
+					]
+				},
+				"port": {
+					"description": "Source port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange",
+					"examples": [
+						443,
+						"1024-65535"
+					]
+				},
+				"mac-address": {
+					"description": "Source MAC address.",
+					"type": "string",
+					"format": "uc-mac",
+					"examples": [
+						"98:e7:9a:27:fe:49"
+					]
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.source.group"
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.destination.group": {
+			"description": "Match the destination against named groups from firewall.groups.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address-group": {
+					"description": "Name of an entry in firewall.groups.ipv4-address-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"network-group": {
+					"description": "Name of an entry in firewall.groups.ipv4-network-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"port-group": {
+					"description": "Name of an entry in firewall.groups.port-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.destination": {
+			"description": "Destination conditions of the rule.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Destination IPv4 address, CIDR block or range (start-end). A leading ! negates it: the rule then matches every address except these.",
+					"type": "string",
+					"format": "uc-ipmatch4",
+					"examples": [
+						"192.168.1.10",
+						"192.168.1.0/24",
+						"192.168.1.204-192.168.1.211",
+						"!192.168.1.0/24"
+					]
+				},
+				"port": {
+					"description": "Destination port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange",
+					"examples": [
+						443,
+						"1024-65535"
+					]
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.destination.group"
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.state": {
+			"description": "Connection-tracking state to match. Set the states that should match to true.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"new": {
+					"description": "First packet of a connection.",
+					"type": "boolean"
+				},
+				"established": {
+					"description": "Packet of a connection already seen in both directions.",
+					"type": "boolean"
+				},
+				"related": {
+					"description": "Packet that starts a connection related to an existing one (for example an ICMP error or an FTP data connection).",
+					"type": "boolean"
+				},
+				"invalid": {
+					"description": "Packet that belongs to no known connection and cannot start one.",
+					"type": "boolean"
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.icmp": {
+			"description": "ICMP message to match; use with protocol icmp.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"type": {
+					"description": "Message type.",
+					"type": "string",
+					"enum": [
+						"echo-reply",
+						"destination-unreachable",
+						"source-quench",
+						"redirect",
+						"echo-request",
+						"router-advertisement",
+						"router-solicitation",
+						"time-exceeded",
+						"parameter-problem",
+						"timestamp-request",
+						"timestamp-reply"
+					]
+				},
+				"code": {
+					"description": "Message code within the type.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 255
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.tcp.flags": {
+			"description": "TCP flags that must be set or must not be set.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"set": {
+					"description": "Flags that must be set.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"syn",
+							"ack",
+							"fin",
+							"rst",
+							"urg",
+							"psh"
+						]
+					}
+				},
+				"not-set": {
+					"description": "Flags that must not be set.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"syn",
+							"ack",
+							"fin",
+							"rst",
+							"urg",
+							"psh"
+						]
+					}
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.tcp": {
+			"description": "TCP conditions; use with protocol tcp.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"flags": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.tcp.flags"
+				}
+			}
+		},
+		"firewall.ipv4-rulesets.rules.limit": {
+			"description": "Rate limit: the rule matches only while matching traffic stays within this rate. Typically used to accept new connections to a service up to a rate.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"rate": {
+					"description": "Packets per second, minute or hour.",
+					"type": "string",
+					"pattern": "^[1-9][0-9]*/(second|minute|hour)$",
+					"examples": [
+						"10/second",
+						"100/minute"
+					]
+				},
+				"burst": {
+					"description": "Packets allowed above the rate in a short burst.",
+					"type": "integer",
+					"minimum": 1
+				}
+			},
+			"required": [
+				"rate"
+			]
+		},
+		"firewall.ipv4-rulesets.rules": {
+			"description": "One IPv4 firewall rule. All conditions given must match.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"rule-number": {
+					"description": "Position in the ruleset; lower numbers are checked first. Unique within a ruleset.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"disabled": {
+					"description": "Keep the rule in the configuration but do not apply it.",
+					"type": "boolean",
+					"default": false
+				},
+				"action": {
+					"description": "What to do with matching traffic: accept it, drop it silently, or reject it with an error to the sender.",
+					"type": "string",
+					"enum": [
+						"accept",
+						"drop",
+						"reject"
+					]
+				},
+				"protocol": {
+					"description": "Protocol to match, by name or IP protocol number. tcp_udp matches both TCP and UDP.",
+					"anyOf": [
+						{
+							"type": "string",
+							"enum": [
+								"all",
+								"tcp",
+								"udp",
+								"tcp_udp",
+								"icmp",
+								"igmp",
+								"gre",
+								"esp",
+								"ah",
+								"ospf",
+								"vrrp",
+								"sctp"
+							]
+						},
+						{
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 255
+						}
+					],
+					"default": "all"
+				},
+				"source": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.source"
+				},
+				"destination": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.destination"
+				},
+				"state": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.state"
+				},
+				"icmp": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.icmp"
+				},
+				"tcp": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.tcp"
+				},
+				"limit": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.limit"
+				},
+				"log": {
+					"description": "Log traffic that matches this rule.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"rule-number",
+				"action"
+			]
+		},
+		"firewall.ipv4-rulesets": {
+			"description": "A named list of IPv4 rules. Rules are checked in ascending rule-number order and the first matching rule decides; if none matches, default-action applies. A negated address matches almost everything, so place rules with negated addresses after the more specific rules they could otherwise shadow.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Ruleset name, referred to by zone policies.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"description": {
+					"description": "Free-text note for operators.",
+					"type": "string"
+				},
+				"default-action": {
+					"description": "Action for traffic that no rule matches.",
+					"type": "string",
+					"enum": [
+						"accept",
+						"drop",
+						"reject"
+					],
+					"default": "drop"
+				},
+				"default-log": {
+					"description": "Log traffic handled by the default action.",
+					"type": "boolean",
+					"default": false
+				},
+				"rules": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.ipv4-rulesets.rules"
+					}
+				}
+			},
+			"required": [
+				"name"
+			]
+		},
+		"firewall.ipv6-rulesets.rules.source.group": {
+			"description": "Match the source against named groups from firewall.groups.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address-group": {
+					"description": "Name of an entry in firewall.groups.ipv6-address-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"network-group": {
+					"description": "Name of an entry in firewall.groups.ipv6-network-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"port-group": {
+					"description": "Name of an entry in firewall.groups.port-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.source": {
+			"description": "Source conditions of the rule.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Source IPv6 address, CIDR block or range (start-end). A leading ! negates it: the rule then matches every address except these.",
+					"type": "string",
+					"format": "uc-ipmatch6",
+					"examples": [
+						"2001:db8::10",
+						"2001:db8::/64",
+						"2001:db8::10-2001:db8::20",
+						"!2001:db8::/64"
+					]
+				},
+				"port": {
+					"description": "Source port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange",
+					"examples": [
+						443,
+						"1024-65535"
+					]
+				},
+				"mac-address": {
+					"description": "Source MAC address.",
+					"type": "string",
+					"format": "uc-mac",
+					"examples": [
+						"98:e7:9a:27:fe:49"
+					]
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.source.group"
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.destination.group": {
+			"description": "Match the destination against named groups from firewall.groups.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address-group": {
+					"description": "Name of an entry in firewall.groups.ipv6-address-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"network-group": {
+					"description": "Name of an entry in firewall.groups.ipv6-network-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				},
+				"port-group": {
+					"description": "Name of an entry in firewall.groups.port-groups. Must match the name of a defined group. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve rather than skip the rule.",
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.destination": {
+			"description": "Destination conditions of the rule.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Destination IPv6 address, CIDR block or range (start-end). A leading ! negates it: the rule then matches every address except these.",
+					"type": "string",
+					"format": "uc-ipmatch6",
+					"examples": [
+						"2001:db8::10",
+						"2001:db8::/64",
+						"2001:db8::10-2001:db8::20",
+						"!2001:db8::/64"
+					]
+				},
+				"port": {
+					"description": "Destination port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange",
+					"examples": [
+						443,
+						"1024-65535"
+					]
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.destination.group"
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.state": {
+			"description": "Connection-tracking state to match. Set the states that should match to true.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"new": {
+					"description": "First packet of a connection.",
+					"type": "boolean"
+				},
+				"established": {
+					"description": "Packet of a connection already seen in both directions.",
+					"type": "boolean"
+				},
+				"related": {
+					"description": "Packet that starts a connection related to an existing one (for example an ICMP error or an FTP data connection).",
+					"type": "boolean"
+				},
+				"invalid": {
+					"description": "Packet that belongs to no known connection and cannot start one.",
+					"type": "boolean"
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.icmpv6": {
+			"description": "ICMPv6 message to match; use with protocol icmpv6.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"type": {
+					"description": "Message type.",
+					"type": "string",
+					"enum": [
+						"destination-unreachable",
+						"packet-too-big",
+						"time-exceeded",
+						"parameter-problem",
+						"echo-request",
+						"echo-reply",
+						"mld-listener-query",
+						"mld-listener-report",
+						"mld-listener-done",
+						"router-solicitation",
+						"router-advertisement",
+						"neighbor-solicitation",
+						"neighbor-advertisement",
+						"redirect",
+						"mld2-listener-report"
+					]
+				},
+				"code": {
+					"description": "Message code within the type.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 255
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.tcp.flags": {
+			"description": "TCP flags that must be set or must not be set.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"set": {
+					"description": "Flags that must be set.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"syn",
+							"ack",
+							"fin",
+							"rst",
+							"urg",
+							"psh"
+						]
+					}
+				},
+				"not-set": {
+					"description": "Flags that must not be set.",
+					"type": "array",
+					"items": {
+						"type": "string",
+						"enum": [
+							"syn",
+							"ack",
+							"fin",
+							"rst",
+							"urg",
+							"psh"
+						]
+					}
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.tcp": {
+			"description": "TCP conditions; use with protocol tcp.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"flags": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.tcp.flags"
+				}
+			}
+		},
+		"firewall.ipv6-rulesets.rules.limit": {
+			"description": "Rate limit: the rule matches only while matching traffic stays within this rate. Typically used to accept new connections to a service up to a rate.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"rate": {
+					"description": "Packets per second, minute or hour.",
+					"type": "string",
+					"pattern": "^[1-9][0-9]*/(second|minute|hour)$",
+					"examples": [
+						"10/second",
+						"100/minute"
+					]
+				},
+				"burst": {
+					"description": "Packets allowed above the rate in a short burst.",
+					"type": "integer",
+					"minimum": 1
+				}
+			},
+			"required": [
+				"rate"
+			]
+		},
+		"firewall.ipv6-rulesets.rules": {
+			"description": "One IPv6 firewall rule. All conditions given must match.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"rule-number": {
+					"description": "Position in the ruleset; lower numbers are checked first. Unique within a ruleset.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"disabled": {
+					"description": "Keep the rule in the configuration but do not apply it.",
+					"type": "boolean",
+					"default": false
+				},
+				"action": {
+					"description": "What to do with matching traffic: accept it, drop it silently, or reject it with an error to the sender.",
+					"type": "string",
+					"enum": [
+						"accept",
+						"drop",
+						"reject"
+					]
+				},
+				"protocol": {
+					"description": "Protocol to match, by name or IP protocol number. tcp_udp matches both TCP and UDP.",
+					"anyOf": [
+						{
+							"type": "string",
+							"enum": [
+								"all",
+								"tcp",
+								"udp",
+								"tcp_udp",
+								"icmpv6",
+								"gre",
+								"esp",
+								"ah",
+								"ospf",
+								"vrrp",
+								"sctp"
+							]
+						},
+						{
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 255
+						}
+					],
+					"default": "all"
+				},
+				"source": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.source"
+				},
+				"destination": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.destination"
+				},
+				"state": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.state"
+				},
+				"icmpv6": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.icmpv6"
+				},
+				"tcp": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.tcp"
+				},
+				"limit": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.limit"
+				},
+				"log": {
+					"description": "Log traffic that matches this rule.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"rule-number",
+				"action"
+			]
+		},
+		"firewall.ipv6-rulesets": {
+			"description": "A named list of IPv6 rules. Rules are checked in ascending rule-number order and the first matching rule decides; if none matches, default-action applies. A negated address matches almost everything, so place rules with negated addresses after the more specific rules they could otherwise shadow.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Ruleset name, referred to by zone policies.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"description": {
+					"description": "Free-text note for operators.",
+					"type": "string"
+				},
+				"default-action": {
+					"description": "Action for traffic that no rule matches.",
+					"type": "string",
+					"enum": [
+						"accept",
+						"drop",
+						"reject"
+					],
+					"default": "drop"
+				},
+				"default-log": {
+					"description": "Log traffic handled by the default action.",
+					"type": "boolean",
+					"default": false
+				},
+				"rules": {
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.ipv6-rulesets.rules"
+					}
+				}
+			},
+			"required": [
+				"name"
+			]
+		},
+		"firewall.groups.ipv4-address-groups": {
+			"description": "A named group of IPv4 addresses and ranges.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Group name, referred to by rules.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"members": {
+					"description": "IPv4 addresses or ranges (start-end).",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string",
+						"anyOf": [
+							{
+								"format": "ipv4"
+							},
+							{
+								"format": "uc-iprange4"
+							}
+						]
+					},
+					"examples": [
+						[
+							"192.168.1.204-192.168.1.211",
+							"192.168.1.50"
+						]
+					]
+				}
+			},
+			"required": [
+				"name",
+				"members"
+			]
+		},
+		"firewall.groups.ipv4-network-groups": {
+			"description": "A named group of IPv4 CIDR blocks.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Group name, referred to by rules.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"members": {
+					"description": "IPv4 CIDR blocks.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string",
+						"format": "uc-cidr4",
+						"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+					},
+					"examples": [
+						[
+							"10.1.0.0/16",
+							"10.2.0.0/16"
+						]
+					]
+				}
+			},
+			"required": [
+				"name",
+				"members"
+			]
+		},
+		"firewall.groups.ipv6-address-groups": {
+			"description": "A named group of IPv6 addresses and ranges.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Group name, referred to by rules.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"members": {
+					"description": "IPv6 addresses or ranges (start-end).",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string",
+						"anyOf": [
+							{
+								"format": "ipv6"
+							},
+							{
+								"format": "uc-iprange6"
+							}
+						]
+					},
+					"examples": [
+						[
+							"2001:db8::10",
+							"2001:db8::100-2001:db8::1ff"
+						]
+					]
+				}
+			},
+			"required": [
+				"name",
+				"members"
+			]
+		},
+		"firewall.groups.ipv6-network-groups": {
+			"description": "A named group of IPv6 CIDR blocks.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Group name, referred to by rules.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"members": {
+					"description": "IPv6 CIDR blocks.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": "string",
+						"format": "uc-cidr6",
+						"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+					},
+					"examples": [
+						[
+							"2001:db8:1::/48"
+						]
+					]
+				}
+			},
+			"required": [
+				"name",
+				"members"
+			]
+		},
+		"firewall.groups.port-groups": {
+			"description": "A named group of ports and port ranges, usable in IPv4 and IPv6 rules.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Group name, referred to by rules.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"members": {
+					"description": "Ports or port ranges (start-end).",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"type": [
+							"integer",
+							"string"
+						],
+						"minimum": 0,
+						"maximum": 65535,
+						"format": "uc-portrange"
+					},
+					"examples": [
+						[
+							80,
+							443,
+							"8080-8090"
+						]
+					]
+				}
+			},
+			"required": [
+				"name",
+				"members"
+			]
+		},
+		"firewall.groups": {
+			"description": "Named address, network and port lists that rules refer to, so a set of devices or services is written once and reused.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"ipv4-address-groups": {
+					"description": "Groups of IPv4 addresses and ranges.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.groups.ipv4-address-groups"
+					}
+				},
+				"ipv4-network-groups": {
+					"description": "Groups of IPv4 CIDR blocks.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.groups.ipv4-network-groups"
+					}
+				},
+				"ipv6-address-groups": {
+					"description": "Groups of IPv6 addresses and ranges.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.groups.ipv6-address-groups"
+					}
+				},
+				"ipv6-network-groups": {
+					"description": "Groups of IPv6 CIDR blocks.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.groups.ipv6-network-groups"
+					}
+				},
+				"port-groups": {
+					"description": "Groups of ports and port ranges, usable in IPv4 and IPv6 rules.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.groups.port-groups"
+					}
+				}
+			}
+		},
+		"firewall": {
+			"description": "Zone-based, stateful firewall. When this section is present it is the whole firewall: the implicit firewall derived from interface roles (upstream/downstream defaults, port-forward and IPv6 traffic-allow openings) no longer applies, so every flow that should pass, including port-forwarded traffic, needs an accepting rule. Interfaces are grouped into zones; a zone policy applies a ruleset to traffic from one zone to another; rules can refer to named groups.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"zones": {
+					"description": "Zones: named sets of interfaces that are treated alike.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.zones"
+					}
+				},
+				"zone-policies": {
+					"description": "Which ruleset applies to traffic from one zone to another.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.zone-policies"
+					}
+				},
+				"ipv4-rulesets": {
+					"description": "Named lists of IPv4 rules, applied through zone policies.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.ipv4-rulesets"
+					}
+				},
+				"ipv6-rulesets": {
+					"description": "Named lists of IPv6 rules, applied through zone policies.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/firewall.ipv6-rulesets"
+					}
+				},
+				"groups": {
+					"$ref": "#/$defs/firewall.groups"
+				},
+				"flow-offloading": {
+					"description": "Software flow offloading. Packets of an established connection take a fast path and skip later firewall, QoS and traffic-shaping checks. Faster on small CPUs, but shaping and per-packet rules no longer apply to offloaded connections.",
+					"type": "boolean",
+					"default": false
+				}
+			}
+		},
+		"routing.static.ipv4-rules.routes": {
+			"description": "One way to reach an IPv4 destination.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"action": {
+					"description": "next-hop sends traffic to a gateway address; interface sends it out an interface or tunnel; reject drops it and tells the sender; blackhole drops it silently.",
+					"type": "string",
+					"enum": [
+						"next-hop",
+						"interface",
+						"reject",
+						"blackhole"
+					],
+					"default": "next-hop"
+				},
+				"next-hop": {
+					"description": "Gateway IPv4 address, for action next-hop.",
+					"type": "string",
+					"format": "ipv4"
+				},
+				"interface": {
+					"description": "Interface or tunnel to send traffic out of, for action interface, or to qualify a next-hop. An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"distance": {
+					"description": "Preference against other routes to the same destination; lower wins.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255,
+					"default": 1
+				}
+			},
+			"anyOf": [
+				{
+					"properties": {
+						"action": {
+							"const": "next-hop"
+						},
+						"next-hop": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"next-hop"
+					]
+				},
+				{
+					"properties": {
+						"action": {
+							"const": "interface"
+						},
+						"interface": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"action",
+						"interface"
+					]
+				},
+				{
+					"properties": {
+						"action": {
+							"enum": [
+								"reject",
+								"blackhole"
+							]
+						}
+					},
+					"required": [
+						"action"
+					]
+				}
+			]
+		},
+		"routing.static.ipv4-rules": {
+			"description": "Routes to one IPv4 destination.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"destination": {
+					"description": "Destination network, as a CIDR block.",
+					"type": "string",
+					"format": "uc-cidr4",
+					"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+				},
+				"routes": {
+					"description": "Ways to reach the destination. With several, the lowest distance wins and the others take over if it fails.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/routing.static.ipv4-rules.routes"
+					}
+				}
+			},
+			"required": [
+				"destination",
+				"routes"
+			]
+		},
+		"routing.static.ipv6-rules.routes": {
+			"description": "One way to reach an IPv6 destination.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"action": {
+					"description": "next-hop sends traffic to a gateway address; interface sends it out an interface or tunnel; reject drops it and tells the sender; blackhole drops it silently.",
+					"type": "string",
+					"enum": [
+						"next-hop",
+						"interface",
+						"reject",
+						"blackhole"
+					],
+					"default": "next-hop"
+				},
+				"next-hop": {
+					"description": "Gateway IPv6 address, for action next-hop.",
+					"type": "string",
+					"format": "ipv6"
+				},
+				"interface": {
+					"description": "Interface or tunnel to send traffic out of, for action interface, or to qualify a next-hop. An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"distance": {
+					"description": "Preference against other routes to the same destination; lower wins.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255,
+					"default": 1
+				}
+			},
+			"anyOf": [
+				{
+					"properties": {
+						"action": {
+							"const": "next-hop"
+						},
+						"next-hop": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"next-hop"
+					]
+				},
+				{
+					"properties": {
+						"action": {
+							"const": "interface"
+						},
+						"interface": {
+							"type": "string"
+						}
+					},
+					"required": [
+						"action",
+						"interface"
+					]
+				},
+				{
+					"properties": {
+						"action": {
+							"enum": [
+								"reject",
+								"blackhole"
+							]
+						}
+					},
+					"required": [
+						"action"
+					]
+				}
+			]
+		},
+		"routing.static.ipv6-rules": {
+			"description": "Routes to one IPv6 destination.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"destination": {
+					"description": "Destination network, as a CIDR block.",
+					"type": "string",
+					"format": "uc-cidr6",
+					"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+				},
+				"routes": {
+					"description": "Ways to reach the destination. With several, the lowest distance wins and the others take over if it fails.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/routing.static.ipv6-rules.routes"
+					}
+				}
+			},
+			"required": [
+				"destination",
+				"routes"
+			]
+		},
+		"routing.static": {
+			"description": "Static routes.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"ipv4-rules": {
+					"description": "IPv4 static routes.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.static.ipv4-rules"
+					}
+				},
+				"ipv6-rules": {
+					"description": "IPv6 static routes.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.static.ipv6-rules"
+					}
+				}
+			}
+		},
+		"routing.ipv4-policies.rules.match.source": {
+			"description": "Source conditions.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Source IPv4 address, CIDR block or range (start-end), optionally negated with a leading !.",
+					"type": "string",
+					"format": "uc-ipmatch4"
+				},
+				"port": {
+					"description": "Source port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange"
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.source.group"
+				}
+			}
+		},
+		"routing.ipv4-policies.rules.match.destination": {
+			"description": "Destination conditions.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Destination IPv4 address, CIDR block or range (start-end), optionally negated with a leading !.",
+					"type": "string",
+					"format": "uc-ipmatch4"
+				},
+				"port": {
+					"description": "Destination port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange"
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv4-rulesets.rules.destination.group"
+				}
+			}
+		},
+		"routing.ipv4-policies.rules.match": {
+			"description": "Traffic this rule applies to. All conditions given must match; with none, every packet matches. Same conditions as firewall rules.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/routing.ipv4-policies.rules.match.source"
+				},
+				"destination": {
+					"$ref": "#/$defs/routing.ipv4-policies.rules.match.destination"
+				},
+				"protocol": {
+					"description": "Protocol to match, by name or IP protocol number. tcp_udp matches both TCP and UDP.",
+					"anyOf": [
+						{
+							"type": "string",
+							"enum": [
+								"all",
+								"tcp",
+								"udp",
+								"tcp_udp",
+								"icmp",
+								"igmp",
+								"gre",
+								"esp",
+								"ah",
+								"ospf",
+								"vrrp",
+								"sctp"
+							]
+						},
+						{
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 255
+						}
+					],
+					"default": "all"
+				},
+				"inbound-interface": {
+					"description": "Match only traffic arriving on this interface or tunnel. An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"routing.ipv4-policies.rules.set.interfaces": {
+			"description": "One target interface for matching traffic.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"weight": {
+					"description": "Share of traffic among the active targets that are not backups; traffic is split in proportion to the weights.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255,
+					"default": 1
+				},
+				"backup": {
+					"description": "Use this interface only while every non-backup target is down.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"name"
+			]
+		},
+		"routing.ipv4-policies.rules.set": {
+			"description": "What to do with matching traffic. Give interfaces or next-hop to send it somewhere; the renderer creates the routing tables this needs. One interface steers traffic; several with weights balance it; an interface marked backup is used only while the others are down. An interface counts as down when its link is down or its health-check fails. If every target is down, traffic follows the normal routes.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"interfaces": {
+					"description": "Interfaces or tunnels to send matching traffic out of.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/routing.ipv4-policies.rules.set.interfaces"
+					}
+				},
+				"sticky": {
+					"description": "Keep each client's connections to a given destination on the same interface, so sessions that check the source address (banking, HTTPS logins) are not broken by balancing.",
+					"type": "boolean",
+					"default": false
+				},
+				"next-hop": {
+					"description": "Send matching traffic to this IPv4 gateway instead of out an interface.",
+					"type": "string",
+					"format": "ipv4"
+				},
+				"dscp": {
+					"description": "Set this DSCP value (0-63) on matching packets, for QoS further along.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 63
+				}
+			},
+			"anyOf": [
+				{
+					"required": [
+						"interfaces"
+					],
+					"properties": {
+						"interfaces": {
+							"type": "array"
+						},
+						"next-hop": {
+							"maxLength": 0
+						}
+					}
+				},
+				{
+					"required": [
+						"next-hop"
+					],
+					"properties": {
+						"next-hop": {
+							"type": "string"
+						},
+						"interfaces": {
+							"maxItems": 0
+						}
+					}
+				},
+				{
+					"required": [
+						"dscp"
+					],
+					"properties": {
+						"dscp": {
+							"type": "integer"
+						},
+						"interfaces": {
+							"maxItems": 0
+						},
+						"next-hop": {
+							"maxLength": 0
+						}
+					}
+				}
+			]
+		},
+		"routing.ipv4-policies.rules": {
+			"description": "One policy rule.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"rule-number": {
+					"description": "Order of evaluation; lower numbers are checked first. Unique within a policy.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"match": {
+					"$ref": "#/$defs/routing.ipv4-policies.rules.match"
+				},
+				"set": {
+					"$ref": "#/$defs/routing.ipv4-policies.rules.set"
+				}
+			},
+			"required": [
+				"rule-number",
+				"set"
+			]
+		},
+		"routing.ipv4-policies": {
+			"description": "An IPv4 routing policy: rules that send matching traffic somewhere other than its normal route. Rules are checked in ascending rule-number order and the first match decides; traffic that matches no rule follows the normal routes.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Policy name.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"rules": {
+					"description": "Policy rules.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ipv4-policies.rules"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"rules"
+			]
+		},
+		"routing.ipv6-policies.rules.match.source": {
+			"description": "Source conditions.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Source IPv6 address, CIDR block or range (start-end), optionally negated with a leading !.",
+					"type": "string",
+					"format": "uc-ipmatch6"
+				},
+				"port": {
+					"description": "Source port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange"
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.source.group"
+				}
+			}
+		},
+		"routing.ipv6-policies.rules.match.destination": {
+			"description": "Destination conditions.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Destination IPv6 address, CIDR block or range (start-end), optionally negated with a leading !.",
+					"type": "string",
+					"format": "uc-ipmatch6"
+				},
+				"port": {
+					"description": "Destination port or port range (start-end). Needs protocol tcp, udp, tcp_udp or sctp; renderers must reject a port with no protocol or any other protocol.",
+					"type": [
+						"integer",
+						"string"
+					],
+					"minimum": 0,
+					"maximum": 65535,
+					"format": "uc-portrange"
+				},
+				"group": {
+					"$ref": "#/$defs/firewall.ipv6-rulesets.rules.destination.group"
+				}
+			}
+		},
+		"routing.ipv6-policies.rules.match": {
+			"description": "Traffic this rule applies to. All conditions given must match; with none, every packet matches. Same conditions as firewall rules.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"source": {
+					"$ref": "#/$defs/routing.ipv6-policies.rules.match.source"
+				},
+				"destination": {
+					"$ref": "#/$defs/routing.ipv6-policies.rules.match.destination"
+				},
+				"protocol": {
+					"description": "Protocol to match, by name or IP protocol number. tcp_udp matches both TCP and UDP.",
+					"anyOf": [
+						{
+							"type": "string",
+							"enum": [
+								"all",
+								"tcp",
+								"udp",
+								"tcp_udp",
+								"icmpv6",
+								"gre",
+								"esp",
+								"ah",
+								"ospf",
+								"vrrp",
+								"sctp"
+							]
+						},
+						{
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 255
+						}
+					],
+					"default": "all"
+				},
+				"inbound-interface": {
+					"description": "Match only traffic arriving on this interface or tunnel. An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				}
+			}
+		},
+		"routing.ipv6-policies.rules.set.interfaces": {
+			"description": "One target interface for matching traffic.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"weight": {
+					"description": "Share of traffic among the active targets that are not backups; traffic is split in proportion to the weights.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255,
+					"default": 1
+				},
+				"backup": {
+					"description": "Use this interface only while every non-backup target is down.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"name"
+			]
+		},
+		"routing.ipv6-policies.rules.set": {
+			"description": "What to do with matching traffic. Give interfaces or next-hop to send it somewhere; the renderer creates the routing tables this needs. One interface steers traffic; several with weights balance it; an interface marked backup is used only while the others are down. An interface counts as down when its link is down or its health-check fails. If every target is down, traffic follows the normal routes.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"interfaces": {
+					"description": "Interfaces or tunnels to send matching traffic out of.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/routing.ipv6-policies.rules.set.interfaces"
+					}
+				},
+				"sticky": {
+					"description": "Keep each client's connections to a given destination on the same interface, so sessions that check the source address (banking, HTTPS logins) are not broken by balancing.",
+					"type": "boolean",
+					"default": false
+				},
+				"next-hop": {
+					"description": "Send matching traffic to this IPv6 gateway instead of out an interface.",
+					"type": "string",
+					"format": "ipv6"
+				},
+				"dscp": {
+					"description": "Set this DSCP value (0-63) on matching packets, for QoS further along.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 63
+				}
+			},
+			"anyOf": [
+				{
+					"required": [
+						"interfaces"
+					],
+					"properties": {
+						"interfaces": {
+							"type": "array"
+						},
+						"next-hop": {
+							"maxLength": 0
+						}
+					}
+				},
+				{
+					"required": [
+						"next-hop"
+					],
+					"properties": {
+						"next-hop": {
+							"type": "string"
+						},
+						"interfaces": {
+							"maxItems": 0
+						}
+					}
+				},
+				{
+					"required": [
+						"dscp"
+					],
+					"properties": {
+						"dscp": {
+							"type": "integer"
+						},
+						"interfaces": {
+							"maxItems": 0
+						},
+						"next-hop": {
+							"maxLength": 0
+						}
+					}
+				}
+			]
+		},
+		"routing.ipv6-policies.rules": {
+			"description": "One policy rule.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"rule-number": {
+					"description": "Order of evaluation; lower numbers are checked first. Unique within a policy.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"match": {
+					"$ref": "#/$defs/routing.ipv6-policies.rules.match"
+				},
+				"set": {
+					"$ref": "#/$defs/routing.ipv6-policies.rules.set"
+				}
+			},
+			"required": [
+				"rule-number",
+				"set"
+			]
+		},
+		"routing.ipv6-policies": {
+			"description": "An IPv6 routing policy: rules that send matching traffic somewhere other than its normal route. Rules are checked in ascending rule-number order and the first match decides; traffic that matches no rule follows the normal routes.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "Policy name.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"rules": {
+					"description": "Policy rules.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ipv6-policies.rules"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"rules"
+			]
+		},
+		"routing.prefix-lists.rules": {
+			"description": "One prefix-list rule. Without ge or le it matches exactly this network; ge and le widen it to longer prefixes inside it.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"action": {
+					"description": "permit or deny matching routes.",
+					"type": "string",
+					"enum": [
+						"permit",
+						"deny"
+					]
+				},
+				"prefix": {
+					"description": "Network, as a CIDR block of the list's address family.",
+					"type": "string",
+					"format": "uc-cidr",
+					"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$",
+					"examples": [
+						"203.0.113.0/24"
+					]
+				},
+				"ge": {
+					"description": "Also match prefixes at least this long.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 128
+				},
+				"le": {
+					"description": "Also match prefixes at most this long. Must not be less than ge. Must not be less than ge.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 128
+				}
+			},
+			"required": [
+				"action",
+				"prefix"
+			]
+		},
+		"routing.prefix-lists": {
+			"description": "A named, ordered list of networks. The first rule that matches a route decides; a route that matches no rule is denied.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "List name, referred to by BGP neighbors.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"address-family": {
+					"description": "Family of the networks in this list.",
+					"type": "string",
+					"enum": [
+						"ipv4",
+						"ipv6"
+					]
+				},
+				"rules": {
+					"description": "Rules, checked in order.",
+					"type": "array",
+					"minItems": 1,
+					"items": {
+						"$ref": "#/$defs/routing.prefix-lists.rules"
+					}
+				}
+			},
+			"required": [
+				"name",
+				"address-family",
+				"rules"
+			],
+			"oneOf": [
+				{
+					"properties": {
+						"address-family": {
+							"const": "ipv4"
+						},
+						"rules": {
+							"items": {
+								"properties": {
+									"prefix": {
+										"format": "uc-cidr4",
+										"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+									},
+									"ge": {
+										"maximum": 32
+									},
+									"le": {
+										"maximum": 32
+									}
+								}
+							}
+						}
+					}
+				},
+				{
+					"properties": {
+						"address-family": {
+							"const": "ipv6"
+						},
+						"rules": {
+							"items": {
+								"properties": {
+									"prefix": {
+										"format": "uc-cidr6",
+										"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+									}
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		"routing.bgp.neighbors.peer-params": {
+			"description": "Settings for one address family of a neighbor.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address-family": {
+					"description": "Address family.",
+					"type": "string",
+					"enum": [
+						"ipv4-unicast",
+						"ipv6-unicast"
+					]
+				},
+				"import": {
+					"description": "Name of an entry in routing.prefix-lists that filters routes accepted from this neighbor. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"export": {
+					"description": "Name of an entry in routing.prefix-lists that filters routes advertised to this neighbor. The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+				},
+				"max-prefixes": {
+					"description": "Close the session if the neighbor sends more routes than this.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 4294967295
+				},
+				"nexthop-self": {
+					"description": "Advertise routes with this gateway as the next hop.",
+					"type": "boolean",
+					"default": false
+				},
+				"soft-reconfig": {
+					"description": "Keep a copy of received routes so filters can change without resetting the session.",
+					"type": "boolean",
+					"default": false
+				},
+				"default-originate": {
+					"description": "Advertise a default route to this neighbor.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"address-family"
+			]
+		},
+		"routing.bgp.neighbors": {
+			"description": "A BGP neighbor.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address": {
+					"description": "Neighbor IP address.",
+					"type": "string",
+					"format": "uc-ip"
+				},
+				"remote-as": {
+					"description": "Neighbor's autonomous system number. Equal to local-as for internal BGP.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 4294967295
+				},
+				"port": {
+					"description": "Neighbor TCP port.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535,
+					"default": 179
+				},
+				"update-source": {
+					"description": "Source of the session: a local IP address, or an interface or tunnel name (an interface's name field). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"passive": {
+					"description": "Wait for the neighbor to connect instead of connecting out.",
+					"type": "boolean",
+					"default": false
+				},
+				"ebgp-multihop": {
+					"description": "Allow an external neighbor this many hops away, instead of directly connected.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255
+				},
+				"password": {
+					"description": "Shared secret protecting the session (TCP MD5 signature, RFC 2385), the session protection common to the supported platforms.",
+					"type": "string",
+					"pattern": "^[!-~]{1,80}$"
+				},
+				"keepalive": {
+					"description": "Seconds between keepalive messages.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 65535
+				},
+				"hold-time": {
+					"description": "Seconds without messages before the session is declared down; 0 disables it. At least three times keepalive.",
+					"anyOf": [
+						{
+							"type": "integer",
+							"const": 0
+						},
+						{
+							"type": "integer",
+							"minimum": 3,
+							"maximum": 65535
+						}
+					]
+				},
+				"advertisement-interval": {
+					"description": "Minimum seconds between route updates to this neighbor.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 600
+				},
+				"peer-params": {
+					"description": "Per address family settings. Leave out for unicast in the neighbor address's own family with default settings, which on an external session accepts and advertises nothing until import and export lists are given.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.bgp.neighbors.peer-params"
+					}
+				}
+			},
+			"required": [
+				"address",
+				"remote-as"
+			]
+		},
+		"routing.bgp.networks": {
+			"description": "A network this gateway advertises in BGP.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"address-family": {
+					"description": "Address family.",
+					"type": "string",
+					"enum": [
+						"ipv4-unicast",
+						"ipv6-unicast"
+					]
+				},
+				"network": {
+					"description": "Network, as a CIDR block.",
+					"type": "string",
+					"format": "uc-cidr",
+					"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+				}
+			},
+			"required": [
+				"address-family",
+				"network"
+			],
+			"oneOf": [
+				{
+					"properties": {
+						"address-family": {
+							"const": "ipv4-unicast"
+						},
+						"network": {
+							"format": "uc-cidr4",
+							"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+						}
+					}
+				},
+				{
+					"properties": {
+						"address-family": {
+							"const": "ipv6-unicast"
+						},
+						"network": {
+							"format": "uc-cidr6",
+							"pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+						}
+					}
+				}
+			]
+		},
+		"routing.bgp.redistribute": {
+			"description": "Other routes to advertise in BGP.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"connected": {
+					"description": "Directly connected networks.",
+					"type": "boolean",
+					"default": false
+				},
+				"static": {
+					"description": "Static routes.",
+					"type": "boolean",
+					"default": false
+				},
+				"ospf": {
+					"description": "Routes learnt from OSPF.",
+					"type": "boolean",
+					"default": false
+				}
+			}
+		},
+		"routing.bgp": {
+			"description": "BGP. On an external (eBGP) session, a neighbor address family with no import list accepts no routes and one with no export list advertises none (RFC 8212). Renderers must apply this on every platform, turning it on where it is not the default.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"local-as": {
+					"description": "This gateway's autonomous system number.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 4294967295
+				},
+				"neighbors": {
+					"description": "BGP neighbors.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.bgp.neighbors"
+					}
+				},
+				"networks": {
+					"description": "Networks to advertise.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.bgp.networks"
+					}
+				},
+				"redistribute": {
+					"$ref": "#/$defs/routing.bgp.redistribute"
+				}
+			},
+			"required": [
+				"local-as"
+			]
+		},
+		"routing.ospf.areas": {
+			"description": "Settings for one area.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"area-id": {
+					"description": "Area identifier, as a number or in dotted form.",
+					"type": "string",
+					"pattern": "^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$",
+					"examples": [
+						"0",
+						"0.0.0.1"
+					]
+				},
+				"area-type": {
+					"description": "normal, stub (no external routes) or nssa.",
+					"type": "string",
+					"enum": [
+						"normal",
+						"stub",
+						"nssa"
+					],
+					"default": "normal"
+				},
+				"no-summary": {
+					"description": "For stub and nssa areas, also block routes from other areas.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"area-id"
+			]
+		},
+		"routing.ospf.interfaces.authentication.plaintext": {
+			"description": "Simple password, sent in clear. Deprecated: offers no real protection; kept for legacy neighbors.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"type": {
+					"description": "This field must be set to plaintext.",
+					"type": "string",
+					"const": "plaintext"
+				},
+				"password": {
+					"description": "Password, at most 8 characters.",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 8
+				}
+			},
+			"required": [
+				"type",
+				"password"
+			]
+		},
+		"routing.ospf.interfaces.authentication.md5": {
+			"description": "Keyed MD5 (RFC 2328). Deprecated in favour of HMAC-SHA (RFC 5709); kept for legacy neighbors.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"type": {
+					"description": "This field must be set to md5.",
+					"type": "string",
+					"const": "md5"
+				},
+				"key-id": {
+					"description": "Key identifier.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255
+				},
+				"key": {
+					"description": "Key, at most 16 characters.",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 16
+				}
+			},
+			"required": [
+				"type",
+				"key-id",
+				"key"
+			]
+		},
+		"routing.ospf.interfaces.authentication.hmac-sha-256": {
+			"description": "HMAC-SHA-256 cryptographic authentication (RFC 5709). Not every platform supports this; a renderer whose platform does not ignores it and applies the rest of the configuration.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"type": {
+					"description": "This field must be set to hmac-sha-256.",
+					"type": "string",
+					"const": "hmac-sha-256"
+				},
+				"key-id": {
+					"description": "Key identifier.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 255
+				},
+				"key": {
+					"description": "Shared key.",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 80
+				}
+			},
+			"required": [
+				"type",
+				"key-id",
+				"key"
+			]
+		},
+		"routing.ospf.interfaces.authentication": {
+			"description": "Interface authentication, protecting against forged routes. The same on every router on the link.",
+			"oneOf": [
+				{
+					"$ref": "#/$defs/routing.ospf.interfaces.authentication.plaintext"
+				},
+				{
+					"$ref": "#/$defs/routing.ospf.interfaces.authentication.md5"
+				},
+				{
+					"$ref": "#/$defs/routing.ospf.interfaces.authentication.hmac-sha-256"
+				}
+			]
+		},
+		"routing.ospf.interfaces": {
+			"description": "An interface running OSPFv2.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"area": {
+					"description": "Area this interface belongs to.",
+					"type": "string",
+					"pattern": "^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$"
+				},
+				"cost": {
+					"description": "Cost of this interface; lower is preferred.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"passive": {
+					"description": "Advertise this interface's network but form no neighbors on it.",
+					"type": "boolean",
+					"default": false
+				},
+				"network-type": {
+					"description": "Link type; affects neighbor discovery and designated-router election.",
+					"type": "string",
+					"enum": [
+						"broadcast",
+						"point-to-point",
+						"non-broadcast",
+						"point-to-multipoint"
+					]
+				},
+				"priority": {
+					"description": "Priority in designated-router election; 0 never becomes designated router.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 255,
+					"default": 1
+				},
+				"hello-interval": {
+					"description": "Seconds between hello packets. Must match the neighbors.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535,
+					"default": 10
+				},
+				"dead-interval": {
+					"description": "Seconds without hellos before a neighbor is declared down. Must match the neighbors.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535,
+					"default": 40
+				},
+				"authentication": {
+					"$ref": "#/$defs/routing.ospf.interfaces.authentication"
+				}
+			},
+			"required": [
+				"name",
+				"area"
+			]
+		},
+		"routing.ospf.redistribute": {
+			"description": "Other routes to advertise in OSPFv2.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"connected": {
+					"description": "Directly connected networks.",
+					"type": "boolean",
+					"default": false
+				},
+				"static": {
+					"description": "Static routes.",
+					"type": "boolean",
+					"default": false
+				},
+				"bgp": {
+					"description": "Routes learnt from BGP.",
+					"type": "boolean",
+					"default": false
+				}
+			}
+		},
+		"routing.ospf.default-route": {
+			"description": "Advertise this gateway as the way out: a default route to the other routers.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"advertise": {
+					"description": "Advertise a default route.",
+					"type": "boolean",
+					"default": false
+				},
+				"always": {
+					"description": "Advertise it even when this gateway has no default route itself. Otherwise it is advertised only while one exists.",
+					"type": "boolean",
+					"default": false
+				},
+				"metric": {
+					"description": "Metric of the advertised route.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 16777214
+				},
+				"metric-type": {
+					"description": "External metric type: 1 adds the internal cost, 2 does not.",
+					"type": "integer",
+					"enum": [
+						1,
+						2
+					],
+					"default": 2
+				}
+			}
+		},
+		"routing.ospf": {
+			"description": "OSPF (OSPFv2, IPv4). Interfaces join areas through interfaces[].area.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"areas": {
+					"description": "Area settings. An area needs an entry only to change its type.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ospf.areas"
+					}
+				},
+				"interfaces": {
+					"description": "Interfaces that run the protocol.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ospf.interfaces"
+					}
+				},
+				"redistribute": {
+					"$ref": "#/$defs/routing.ospf.redistribute"
+				},
+				"default-route": {
+					"$ref": "#/$defs/routing.ospf.default-route"
+				}
+			}
+		},
+		"routing.ospfv3.areas": {
+			"description": "Settings for one area.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"area-id": {
+					"description": "Area identifier, as a number or in dotted form.",
+					"type": "string",
+					"pattern": "^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$",
+					"examples": [
+						"0",
+						"0.0.0.1"
+					]
+				},
+				"area-type": {
+					"description": "normal, stub (no external routes) or nssa.",
+					"type": "string",
+					"enum": [
+						"normal",
+						"stub",
+						"nssa"
+					],
+					"default": "normal"
+				},
+				"no-summary": {
+					"description": "For stub and nssa areas, also block routes from other areas.",
+					"type": "boolean",
+					"default": false
+				}
+			},
+			"required": [
+				"area-id"
+			]
+		},
+		"routing.ospfv3.interfaces.authentication": {
+			"description": "Authentication trailer (RFC 7166), protecting against forged routes. The same on every router on the link. Not every platform supports this; a renderer whose platform does not ignores it and applies the rest of the configuration.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"key-id": {
+					"description": "Key identifier.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"algorithm": {
+					"description": "HMAC algorithm.",
+					"type": "string",
+					"enum": [
+						"hmac-sha-256"
+					],
+					"default": "hmac-sha-256"
+				},
+				"key": {
+					"description": "Shared key.",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 80
+				}
+			},
+			"required": [
+				"key-id",
+				"key"
+			]
+		},
+		"routing.ospfv3.interfaces": {
+			"description": "An interface running OSPFv3.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"name": {
+					"description": "An interface's name field, or a tunnel name (WireGuard or route-based IPsec). The schema cannot check this; controllers should check it before sending, and renderers must reject a configuration whose references do not resolve.",
+					"type": "string",
+					"minLength": 1
+				},
+				"area": {
+					"description": "Area this interface belongs to.",
+					"type": "string",
+					"pattern": "^(((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])[.]){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])|0|[1-9][0-9]{0,8}|[1-3][0-9]{9}|4[01][0-9]{8}|42[0-8][0-9]{7}|429[0-3][0-9]{6}|4294[0-8][0-9]{5}|42949[0-5][0-9]{4}|429496[0-6][0-9]{3}|4294967[01][0-9]{2}|42949672[0-8][0-9]|429496729[0-5])$"
+				},
+				"cost": {
+					"description": "Cost of this interface; lower is preferred.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535
+				},
+				"passive": {
+					"description": "Advertise this interface's network but form no neighbors on it.",
+					"type": "boolean",
+					"default": false
+				},
+				"network-type": {
+					"description": "Link type; affects neighbor discovery and designated-router election.",
+					"type": "string",
+					"enum": [
+						"broadcast",
+						"point-to-point",
+						"point-to-multipoint"
+					]
+				},
+				"priority": {
+					"description": "Priority in designated-router election; 0 never becomes designated router.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 255,
+					"default": 1
+				},
+				"hello-interval": {
+					"description": "Seconds between hello packets. Must match the neighbors.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535,
+					"default": 10
+				},
+				"dead-interval": {
+					"description": "Seconds without hellos before a neighbor is declared down. Must match the neighbors.",
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 65535,
+					"default": 40
+				},
+				"authentication": {
+					"$ref": "#/$defs/routing.ospfv3.interfaces.authentication"
+				}
+			},
+			"required": [
+				"name",
+				"area"
+			]
+		},
+		"routing.ospfv3.redistribute": {
+			"description": "Other routes to advertise in OSPFv3.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"connected": {
+					"description": "Directly connected networks.",
+					"type": "boolean",
+					"default": false
+				},
+				"static": {
+					"description": "Static routes.",
+					"type": "boolean",
+					"default": false
+				},
+				"bgp": {
+					"description": "Routes learnt from BGP.",
+					"type": "boolean",
+					"default": false
+				}
+			}
+		},
+		"routing.ospfv3.default-route": {
+			"description": "Advertise this gateway as the way out: a default route to the other routers.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"advertise": {
+					"description": "Advertise a default route.",
+					"type": "boolean",
+					"default": false
+				},
+				"always": {
+					"description": "Advertise it even when this gateway has no default route itself. Otherwise it is advertised only while one exists.",
+					"type": "boolean",
+					"default": false
+				},
+				"metric": {
+					"description": "Metric of the advertised route.",
+					"type": "integer",
+					"minimum": 0,
+					"maximum": 16777214
+				},
+				"metric-type": {
+					"description": "External metric type: 1 adds the internal cost, 2 does not.",
+					"type": "integer",
+					"enum": [
+						1,
+						2
+					],
+					"default": 2
+				}
+			}
+		},
+		"routing.ospfv3": {
+			"description": "OSPFv3 (IPv6). Interfaces join areas through interfaces[].area.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"areas": {
+					"description": "Area settings. An area needs an entry only to change its type.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ospfv3.areas"
+					}
+				},
+				"interfaces": {
+					"description": "Interfaces that run the protocol.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ospfv3.interfaces"
+					}
+				},
+				"redistribute": {
+					"$ref": "#/$defs/routing.ospfv3.redistribute"
+				},
+				"default-route": {
+					"$ref": "#/$defs/routing.ospfv3.default-route"
+				}
+			}
+		},
+		"routing": {
+			"description": "Routing: static routes, policy routing, BGP and OSPF. Dynamic protocols use the router ID from globals.router-id. Interfaces are referred to by the interface name field or a tunnel name.",
+			"type": "object",
+			"additionalProperties": false,
+			"properties": {
+				"static": {
+					"$ref": "#/$defs/routing.static"
+				},
+				"ipv4-policies": {
+					"description": "Policy routing for IPv4: choose where traffic goes by more than its destination.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ipv4-policies"
+					}
+				},
+				"ipv6-policies": {
+					"description": "Policy routing for IPv6.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.ipv6-policies"
+					}
+				},
+				"prefix-lists": {
+					"description": "Named lists of networks, used to filter what BGP accepts and advertises.",
+					"type": "array",
+					"items": {
+						"$ref": "#/$defs/routing.prefix-lists"
+					}
+				},
+				"bgp": {
+					"$ref": "#/$defs/routing.bgp"
+				},
+				"ospf": {
+					"$ref": "#/$defs/routing.ospf"
+				},
+				"ospfv3": {
+					"$ref": "#/$defs/routing.ospfv3"
+				}
+			}
 		}
 	}
 }
@@ -5120,7 +7887,7 @@ def valid_ipv4:
     and all($parts[]; ((tonumber? // -1) as $n | ($n >= 0 and $n <= 255))));
 
 def valid_ipv6:
-  test("^(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,3}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[0-9A-Za-z]+|::(?:ffff(?::0{1,4}){0,1}:){0,1}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?:\\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})){3}|(?:[0-9A-Fa-f]{1,4}:){1,4}:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?:\\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})){3})$");
+  test("^(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[0-9A-Za-z]+|::(?:ffff(?::0{1,4}){0,1}:){0,1}(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?:\\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})){3}|(?:[0-9A-Fa-f]{1,4}:){1,4}:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?:\\.(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})){3})$");
 
 def valid_ip:
   valid_ipv4 or valid_ipv6;
@@ -5161,6 +7928,51 @@ def valid_portrange:
     | ($min <= 65535 and $max <= 65535 and $max >= $min)
     end;
 
+def ipv4_nums:
+  split(".") | map(tonumber);
+
+def hex_value:
+  ascii_downcase | explode | reduce .[] as $c (0; . * 16 + (if $c >= 97 then $c - 87 else $c - 48 end));
+
+def ipv6_part_nums:
+  if . == "" then []
+  else [ split(":")[] | if test("\\.") then (ipv4_nums as $b | [ $b[0] * 256 + $b[1], $b[2] * 256 + $b[3] ]) else [ hex_value ] end ] | add
+  end;
+
+def ipv6_nums:
+  if test("::") then
+    (split("::")) as $p
+    | ($p[0] | ipv6_part_nums) as $l
+    | ($p[1] | ipv6_part_nums) as $r
+    | $l + [ range(0; 8 - ($l | length) - ($r | length)) | 0 ] + $r
+  else ipv6_part_nums end;
+
+def valid_iprange4:
+  (capture("^(?<a>[0-9.]+)-(?<b>[0-9.]+)$")? // null) as $m
+  | $m != null and ($m.a | valid_ipv4) and ($m.b | valid_ipv4)
+    and (($m.a | ipv4_nums) <= ($m.b | ipv4_nums));
+
+def valid_iprange6:
+  (capture("^(?<a>[0-9A-Fa-f:.]+)-(?<b>[0-9A-Fa-f:.]+)$")? // null) as $m
+  | $m != null and ($m.a | valid_ipv6) and ($m.b | valid_ipv6)
+    and (($m.a | ipv6_nums) <= ($m.b | ipv6_nums));
+
+def valid_cidr4_plain:
+  (capture("^(?<ip>[0-9.]+)/(?<prefix>[0-9]+)$")? // null) as $m
+  | $m != null and ($m.ip | valid_ipv4) and (($m.prefix | tonumber) <= 32);
+
+def valid_cidr6_plain:
+  (capture("^(?<ip>[0-9A-Fa-f:.]+)/(?<prefix>[0-9]+)$")? // null) as $m
+  | $m != null and ($m.ip | valid_ipv6) and (($m.prefix | tonumber) <= 128);
+
+def valid_ipmatch4:
+  (if startswith("!") then .[1:] else . end)
+  | valid_ipv4 or valid_cidr4_plain or valid_iprange4;
+
+def valid_ipmatch6:
+  (if startswith("!") then .[1:] else . end)
+  | valid_ipv6 or valid_cidr6_plain or valid_iprange6;
+
 def format_desc($format):
   if $format == "uc-cidr4" then "IPv4 CIDR"
   elif $format == "uc-cidr6" then "IPv6 CIDR"
@@ -5177,6 +7989,10 @@ def format_desc($format):
   elif $format == "ipv4" then "IPv4 address"
   elif $format == "ipv6" then "IPv6 address"
   elif $format == "uri" then "URI"
+  elif $format == "uc-iprange4" then "IPv4 address range"
+  elif $format == "uc-iprange6" then "IPv6 address range"
+  elif $format == "uc-ipmatch4" then "IPv4 address, CIDR or range, optionally negated with !"
+  elif $format == "uc-ipmatch6" then "IPv6 address, CIDR or range, optionally negated with !"
   else $format end;
 
 def format_is_valid($format; $value):
@@ -5205,6 +8021,10 @@ def format_is_valid($format; $value):
   elif $format == "ipv4" then ($value | valid_ipv4)
   elif $format == "ipv6" then ($value | valid_ipv6)
   elif $format == "uri" then ($value | valid_uri)
+  elif $format == "uc-iprange4" then ($value | valid_iprange4)
+  elif $format == "uc-iprange6" then ($value | valid_iprange6)
+  elif $format == "uc-ipmatch4" then ($value | valid_ipmatch4)
+  elif $format == "uc-ipmatch6" then ($value | valid_ipmatch6)
   else true end;
 
 def normalize_variant_errors($results):
@@ -5315,6 +8135,11 @@ def validate($root; $schema; $value; $path):
          +
          (if (($schema.minItems? | type) == "number") and (($value | length) < $schema.minItems) then
             error_at($path; "must have at least \($schema.minItems) items")
+          else [] end)
+         +
+         (if ($schema.contains? | type) == "object" then
+            (if [ $value[] | (validate($root; $schema.contains; .; $path) | length) == 0 ] | any then []
+             else error_at($path; "must contain at least one item matching the required constraints") end)
           else [] end)
          +
          (if ($schema.items? | type) == "object" then

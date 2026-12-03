@@ -1,0 +1,31 @@
+description:
+  ICMPv6 message to match; use with protocol icmpv6.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description:
+      Message type.
+    type: string
+    enum:
+      - destination-unreachable
+      - packet-too-big
+      - time-exceeded
+      - parameter-problem
+      - echo-request
+      - echo-reply
+      - mld-listener-query
+      - mld-listener-report
+      - mld-listener-done
+      - router-solicitation
+      - router-advertisement
+      - neighbor-solicitation
+      - neighbor-advertisement
+      - redirect
+      - mld2-listener-report
+  code:
+    description:
+      Message code within the type.
+    type: integer
+    minimum: 0
+    maximum: 255

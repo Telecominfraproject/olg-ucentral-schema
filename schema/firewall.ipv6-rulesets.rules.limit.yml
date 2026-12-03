@@ -1,0 +1,21 @@
+description: >-
+  Rate limit: the rule matches only while matching traffic stays within this rate.
+  Typically used to accept new connections to a service up to a rate.
+type: object
+additionalProperties: false
+properties:
+  rate:
+    description:
+      Packets per second, minute or hour.
+    type: string
+    pattern: "^[1-9][0-9]*/(second|minute|hour)$"
+    examples:
+      - 10/second
+      - 100/minute
+  burst:
+    description:
+      Packets allowed above the rate in a short burst.
+    type: integer
+    minimum: 1
+required:
+  - rate

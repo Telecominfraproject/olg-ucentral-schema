@@ -1,0 +1,60 @@
+description:
+  One way to reach an IPv6 destination.
+type: object
+additionalProperties: false
+properties:
+  action:
+    description:
+      next-hop sends traffic to a gateway address; interface sends it out an interface
+      or tunnel; reject drops it and tells the sender; blackhole drops it silently.
+    type: string
+    enum:
+      - next-hop
+      - interface
+      - reject
+      - blackhole
+    default: next-hop
+  next-hop:
+    description:
+      Gateway IPv6 address, for action next-hop.
+    type: string
+    format: ipv6
+  interface:
+    description:
+      Interface or tunnel to send traffic out of, for action interface, or to qualify
+      a next-hop. An interface's name field, or a tunnel name (WireGuard or
+      route-based IPsec). The schema cannot check this; controllers should check it
+      before sending, and renderers must reject a configuration whose references do
+      not resolve.
+    type: string
+    minLength: 1
+  distance:
+    description:
+      Preference against other routes to the same destination; lower wins.
+    type: integer
+    minimum: 1
+    maximum: 255
+    default: 1
+anyOf:
+  - properties:
+      action:
+        const: next-hop
+      next-hop:
+        type: string
+    required:
+      - next-hop
+  - properties:
+      action:
+        const: interface
+      interface:
+        type: string
+    required:
+      - action
+      - interface
+  - properties:
+      action:
+        enum:
+          - reject
+          - blackhole
+    required:
+      - action

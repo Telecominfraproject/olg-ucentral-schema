@@ -37,6 +37,8 @@ properties:
     type: integer
     maximum: 1600
     minimum: 1280
+  health-check:
+    $ref: "https://ucentral.io/schema/v1/interface/health-check/"
   services:
     description:
       The services that shall be offered on this logical interface. These are

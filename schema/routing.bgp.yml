@@ -1,0 +1,30 @@
+description:
+  BGP. On an external (eBGP) session, a neighbor address family with no import
+  list accepts no routes and one with no export list advertises none (RFC 8212).
+  Renderers must apply this on every platform, turning it on where it is not the
+  default.
+type: object
+additionalProperties: false
+properties:
+  local-as:
+    description:
+      This gateway's autonomous system number.
+    type: integer
+    minimum: 1
+    maximum: 4294967295
+  neighbors:
+    description:
+      BGP neighbors.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/bgp/neighbors/"
+  networks:
+    description:
+      Networks to advertise.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/routing/bgp/networks/"
+  redistribute:
+    $ref: "https://ucentral.io/schema/v1/routing/bgp/redistribute/"
+required:
+  - local-as

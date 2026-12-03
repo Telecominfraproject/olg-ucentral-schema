@@ -1,0 +1,25 @@
+description:
+  A named group of IPv4 addresses and ranges.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      Group name, referred to by rules.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  members:
+    description:
+      IPv4 addresses or ranges (start-end).
+    type: array
+    minItems: 1
+    items:
+      type: string
+      anyOf:
+        - format: ipv4
+        - format: uc-iprange4
+    examples:
+      - [ "192.168.1.204-192.168.1.211", "192.168.1.50" ]
+required:
+  - name
+  - members

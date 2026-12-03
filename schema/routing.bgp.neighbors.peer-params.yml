@@ -1,0 +1,52 @@
+description:
+  Settings for one address family of a neighbor.
+type: object
+additionalProperties: false
+properties:
+  address-family:
+    description:
+      Address family.
+    type: string
+    enum:
+      - ipv4-unicast
+      - ipv6-unicast
+  import:
+    description:
+      Name of an entry in routing.prefix-lists that filters routes accepted from this
+      neighbor. The schema cannot check this; controllers should check it before
+      sending, and renderers must reject a configuration whose references do not
+      resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  export:
+    description:
+      Name of an entry in routing.prefix-lists that filters routes advertised to this
+      neighbor. The schema cannot check this; controllers should check it before
+      sending, and renderers must reject a configuration whose references do not
+      resolve.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  max-prefixes:
+    description:
+      Close the session if the neighbor sends more routes than this.
+    type: integer
+    minimum: 1
+    maximum: 4294967295
+  nexthop-self:
+    description:
+      Advertise routes with this gateway as the next hop.
+    type: boolean
+    default: false
+  soft-reconfig:
+    description:
+      Keep a copy of received routes so filters can change without resetting the
+      session.
+    type: boolean
+    default: false
+  default-originate:
+    description:
+      Advertise a default route to this neighbor.
+    type: boolean
+    default: false
+required:
+  - address-family

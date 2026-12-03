@@ -1,0 +1,27 @@
+description:
+  One target interface for matching traffic.
+type: object
+additionalProperties: false
+properties:
+  name:
+    description:
+      An interface's name field, or a tunnel name (WireGuard or route-based IPsec).
+      The schema cannot check this; controllers should check it before sending, and
+      renderers must reject a configuration whose references do not resolve.
+    type: string
+    minLength: 1
+  weight:
+    description:
+      Share of traffic among the active targets that are not backups; traffic is split
+      in proportion to the weights.
+    type: integer
+    minimum: 1
+    maximum: 255
+    default: 1
+  backup:
+    description:
+      Use this interface only while every non-backup target is down.
+    type: boolean
+    default: false
+required:
+  - name
