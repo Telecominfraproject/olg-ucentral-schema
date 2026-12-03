@@ -1,0 +1,27 @@
+description:
+  ICMP message to match; use with protocol icmp.
+type: object
+additionalProperties: false
+properties:
+  type:
+    description:
+      Message type.
+    type: string
+    enum:
+      - echo-reply
+      - destination-unreachable
+      - source-quench
+      - redirect
+      - echo-request
+      - router-advertisement
+      - router-solicitation
+      - time-exceeded
+      - parameter-problem
+      - timestamp-request
+      - timestamp-reply
+  code:
+    description:
+      Message code within the type.
+    type: integer
+    minimum: 0
+    maximum: 255

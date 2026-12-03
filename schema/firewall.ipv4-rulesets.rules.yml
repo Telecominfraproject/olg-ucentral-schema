@@ -1,0 +1,69 @@
+description:
+  One IPv4 firewall rule. All conditions given must match.
+type: object
+additionalProperties: false
+properties:
+  rule-number:
+    description:
+      Position in the ruleset; lower numbers are checked first. Unique within a
+      ruleset.
+    type: integer
+    minimum: 1
+    maximum: 65535
+  disabled:
+    description:
+      Keep the rule in the configuration but do not apply it.
+    type: boolean
+    default: false
+  action:
+    description: >-
+      What to do with matching traffic: accept it, drop it silently, or reject it with
+      an error to the sender.
+    type: string
+    enum:
+      - accept
+      - drop
+      - reject
+  protocol:
+    description:
+      Protocol to match, by name or IP protocol number. tcp_udp matches both TCP and
+      UDP.
+    anyOf:
+      - type: string
+        enum:
+          - all
+          - tcp
+          - udp
+          - tcp_udp
+          - icmp
+          - igmp
+          - gre
+          - esp
+          - ah
+          - ospf
+          - vrrp
+          - sctp
+      - type: integer
+        minimum: 0
+        maximum: 255
+    default: all
+  source:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/source/"
+  destination:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/destination/"
+  state:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/state/"
+  icmp:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/icmp/"
+  tcp:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/tcp/"
+  limit:
+    $ref: "https://ucentral.io/schema/v1/firewall/ipv4-rulesets/rules/limit/"
+  log:
+    description:
+      Log traffic that matches this rule.
+    type: boolean
+    default: false
+required:
+  - rule-number
+  - action

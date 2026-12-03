@@ -1,0 +1,29 @@
+description:
+  Match the destination against named groups from firewall.groups.
+type: object
+additionalProperties: false
+properties:
+  address-group:
+    description:
+      Name of an entry in firewall.groups.ipv6-address-groups. Must match the name of
+      a defined group. The schema cannot check this; controllers should check it
+      before sending, and renderers must reject a configuration whose references do
+      not resolve rather than skip the rule.
+    type: string
+    minLength: 1
+  network-group:
+    description:
+      Name of an entry in firewall.groups.ipv6-network-groups. Must match the name of
+      a defined group. The schema cannot check this; controllers should check it
+      before sending, and renderers must reject a configuration whose references do
+      not resolve rather than skip the rule.
+    type: string
+    minLength: 1
+  port-group:
+    description:
+      Name of an entry in firewall.groups.port-groups. Must match the name of a
+      defined group. The schema cannot check this; controllers should check it before
+      sending, and renderers must reject a configuration whose references do not
+      resolve rather than skip the rule.
+    type: string
+    minLength: 1

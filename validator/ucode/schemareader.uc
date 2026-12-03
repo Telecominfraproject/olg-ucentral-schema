@@ -82,6 +82,42 @@ function matchUri(value) {
 	return (length(filter(labels, label => !match(label, /^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9])$/))) == 0 && length(labels) > 0);
 }
 
+function matchUcIprange4(value) {
+	let m = match(value, /^([0-9.]+)-([0-9.]+)$/);
+	if (!m) return false;
+	let a = iptoarr(m[1]), b = iptoarr(m[2]);
+	if (length(a) != 4 || length(b) != 4) return false;
+	for (let i = 0; i < 4; i++)
+		if (a[i] != b[i]) return (a[i] < b[i]);
+	return true;
+}
+
+function matchUcIprange6(value) {
+	let m = match(value, /^([0-9a-fA-F:.]+)-([0-9a-fA-F:.]+)$/);
+	if (!m) return false;
+	let a = iptoarr(m[1]), b = iptoarr(m[2]);
+	if (length(a) != 16 || length(b) != 16) return false;
+	for (let i = 0; i < 16; i++)
+		if (a[i] != b[i]) return (a[i] < b[i]);
+	return true;
+}
+
+function matchUcIpmatch4(value) {
+	let v = (substr(value, 0, 1) == "!") ? substr(value, 1) : value;
+	let m = match(v, /^([0-9.]+)\/([0-9]+)$/);
+	if (m) return (length(iptoarr(m[1])) == 4 && +m[2] <= 32);
+	if (index(v, "-") >= 0) return matchUcIprange4(v);
+	return (length(iptoarr(v)) == 4);
+}
+
+function matchUcIpmatch6(value) {
+	let v = (substr(value, 0, 1) == "!") ? substr(value, 1) : value;
+	let m = match(v, /^([0-9a-fA-F:.]+)\/([0-9]+)$/);
+	if (m) return (length(iptoarr(m[1])) == 16 && +m[2] <= 128);
+	if (index(v, "-") >= 0) return matchUcIprange6(v);
+	return (length(iptoarr(v)) == 16);
+}
+
 function instantiateUnit(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -12487,6 +12523,2399 @@ function instantiateNat(location, value, errors) {
 	return value;
 }
 
+function instantiateFirewallZones(location, value, errors) {
+	function parseVariant0(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseLocalZone(location, value, errors) {
+				if (value != false)
+					push(errors, [ location, "must have value false" ]);
+
+				return value;
+			}
+
+			if (exists(value, "local-zone")) {
+				obj.local_zone = parseLocalZone(location + "/local-zone", value["local-zone"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	function parseVariant1(location, value, errors) {
+		if (type(value) == "object") {
+			let obj = {};
+
+			function parseInterfaces(location, value, errors) {
+				if (type(value) == "array") {
+					if (length(value) > 0)
+						push(errors, [ location, "must not have more than 0 items" ]);
+
+				}
+
+				return value;
+			}
+
+			if (exists(value, "interfaces")) {
+				obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+			}
+
+			return obj;
+		}
+
+		return value;
+	}
+
+	let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+	tryerr = [];
+	tryval = parseVariant0(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	tryerr = [];
+	tryval = parseVariant1(location, value, tryerr);
+	if (!length(tryerr)) {
+		success++;
+	}
+	else {
+		push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+	}
+
+	if (success == 0) {
+		if (length(verrors))
+			push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+		else
+			push(errors, [ location, "must match only one variant" ]);
+		return null;
+	}
+
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseInterfaces(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (length(value) < 1)
+							push(errors, [ location, "must be at least 1 characters long" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "interfaces")) {
+			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+
+		function parseLocalZone(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "local-zone")) {
+			obj.local_zone = parseLocalZone(location + "/local-zone", value["local-zone"], errors);
+		}
+		else {
+			obj.local_zone = false;
+		}
+
+		function parseDefaultAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "accept", "drop", "reject" ]))
+				push(errors, [ location, "must be one of \"accept\", \"drop\" or \"reject\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "default-action")) {
+			obj.default_action = parseDefaultAction(location + "/default-action", value["default-action"], errors);
+		}
+		else {
+			obj.default_action = "drop";
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallZonePolicies(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseFrom(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "from")) {
+			obj.from = parseFrom(location + "/from", value["from"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseTo(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "to")) {
+			obj.to = parseTo(location + "/to", value["to"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseRuleset(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ruleset")) {
+			obj.ruleset = parseRuleset(location + "/ruleset", value["ruleset"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesSourceGroup(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddressGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-group")) {
+			obj.address_group = parseAddressGroup(location + "/address-group", value["address-group"], errors);
+		}
+
+		function parseNetworkGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network-group")) {
+			obj.network_group = parseNetworkGroup(location + "/network-group", value["network-group"], errors);
+		}
+
+		function parsePortGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port-group")) {
+			obj.port_group = parsePortGroup(location + "/port-group", value["port-group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesSource(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch4(value))
+					push(errors, [ location, "must be a valid IPv4 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		function parseMacAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcMac(value))
+					push(errors, [ location, "must be a valid MAC address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mac-address")) {
+			obj.mac_address = parseMacAddress(location + "/mac-address", value["mac-address"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv4RulesetsRulesSourceGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesDestinationGroup(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddressGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-group")) {
+			obj.address_group = parseAddressGroup(location + "/address-group", value["address-group"], errors);
+		}
+
+		function parseNetworkGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network-group")) {
+			obj.network_group = parseNetworkGroup(location + "/network-group", value["network-group"], errors);
+		}
+
+		function parsePortGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port-group")) {
+			obj.port_group = parsePortGroup(location + "/port-group", value["port-group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesDestination(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch4(value))
+					push(errors, [ location, "must be a valid IPv4 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv4RulesetsRulesDestinationGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesState(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseNew(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "new")) {
+			obj.new = parseNew(location + "/new", value["new"], errors);
+		}
+
+		function parseEstablished(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "established")) {
+			obj.established = parseEstablished(location + "/established", value["established"], errors);
+		}
+
+		function parseRelated(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "related")) {
+			obj.related = parseRelated(location + "/related", value["related"], errors);
+		}
+
+		function parseInvalid(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "invalid")) {
+			obj.invalid = parseInvalid(location + "/invalid", value["invalid"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesIcmp(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "echo-reply", "destination-unreachable", "source-quench", "redirect", "echo-request", "router-advertisement", "router-solicitation", "time-exceeded", "parameter-problem", "timestamp-request", "timestamp-reply" ]))
+				push(errors, [ location, "must be one of \"echo-reply\", \"destination-unreachable\", \"source-quench\", \"redirect\", \"echo-request\", \"router-advertisement\", \"router-solicitation\", \"time-exceeded\", \"parameter-problem\", \"timestamp-request\" or \"timestamp-reply\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "type")) {
+			obj.type = parseType(location + "/type", value["type"], errors);
+		}
+
+		function parseCode(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "code")) {
+			obj.code = parseCode(location + "/code", value["code"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesTcpFlags(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseSet(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					if (!(value in [ "syn", "ack", "fin", "rst", "urg", "psh" ]))
+						push(errors, [ location, "must be one of \"syn\", \"ack\", \"fin\", \"rst\", \"urg\" or \"psh\"" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "set")) {
+			obj.set = parseSet(location + "/set", value["set"], errors);
+		}
+
+		function parseNotSet(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					if (!(value in [ "syn", "ack", "fin", "rst", "urg", "psh" ]))
+						push(errors, [ location, "must be one of \"syn\", \"ack\", \"fin\", \"rst\", \"urg\" or \"psh\"" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "not-set")) {
+			obj.not_set = parseNotSet(location + "/not-set", value["not-set"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesTcp(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "flags")) {
+			obj.flags = instantiateFirewallIpv4RulesetsRulesTcpFlags(location + "/flags", value["flags"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRulesLimit(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseRate(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[1-9][0-9]*/(second|minute|hour)$")))
+					push(errors, [ location, "must match regular expression /^[1-9][0-9]*/(second|minute|hour)$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rate")) {
+			obj.rate = parseRate(location + "/rate", value["rate"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseBurst(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "burst")) {
+			obj.burst = parseBurst(location + "/burst", value["burst"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4RulesetsRules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseRuleNumber(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rule-number")) {
+			obj.rule_number = parseRuleNumber(location + "/rule-number", value["rule-number"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDisabled(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "disabled")) {
+			obj.disabled = parseDisabled(location + "/disabled", value["disabled"], errors);
+		}
+		else {
+			obj.disabled = false;
+		}
+
+		function parseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "accept", "drop", "reject" ]))
+				push(errors, [ location, "must be one of \"accept\", \"drop\" or \"reject\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "action")) {
+			obj.action = parseAction(location + "/action", value["action"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseProtocol(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				if (!(value in [ "all", "tcp", "udp", "tcp_udp", "icmp", "igmp", "gre", "esp", "ah", "ospf", "vrrp", "sctp" ]))
+					push(errors, [ location, "must be one of \"all\", \"tcp\", \"udp\", \"tcp_udp\", \"icmp\", \"igmp\", \"gre\", \"esp\", \"ah\", \"ospf\", \"vrrp\" or \"sctp\"" ]);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) in [ "int", "double" ]) {
+					if (value > 255)
+						push(errors, [ location, "must be lower than or equal to 255" ]);
+
+					if (value < 0)
+						push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+				}
+
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success == 0) {
+				if (length(verrors))
+					push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "protocol")) {
+			obj.protocol = parseProtocol(location + "/protocol", value["protocol"], errors);
+		}
+		else {
+			obj.protocol = "all";
+		}
+
+		if (exists(value, "source")) {
+			obj.source = instantiateFirewallIpv4RulesetsRulesSource(location + "/source", value["source"], errors);
+		}
+
+		if (exists(value, "destination")) {
+			obj.destination = instantiateFirewallIpv4RulesetsRulesDestination(location + "/destination", value["destination"], errors);
+		}
+
+		if (exists(value, "state")) {
+			obj.state = instantiateFirewallIpv4RulesetsRulesState(location + "/state", value["state"], errors);
+		}
+
+		if (exists(value, "icmp")) {
+			obj.icmp = instantiateFirewallIpv4RulesetsRulesIcmp(location + "/icmp", value["icmp"], errors);
+		}
+
+		if (exists(value, "tcp")) {
+			obj.tcp = instantiateFirewallIpv4RulesetsRulesTcp(location + "/tcp", value["tcp"], errors);
+		}
+
+		if (exists(value, "limit")) {
+			obj.limit = instantiateFirewallIpv4RulesetsRulesLimit(location + "/limit", value["limit"], errors);
+		}
+
+		function parseLog(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "log")) {
+			obj.log = parseLog(location + "/log", value["log"], errors);
+		}
+		else {
+			obj.log = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv4Rulesets(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDescription(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "description")) {
+			obj.description = parseDescription(location + "/description", value["description"], errors);
+		}
+
+		function parseDefaultAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "accept", "drop", "reject" ]))
+				push(errors, [ location, "must be one of \"accept\", \"drop\" or \"reject\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "default-action")) {
+			obj.default_action = parseDefaultAction(location + "/default-action", value["default-action"], errors);
+		}
+		else {
+			obj.default_action = "drop";
+		}
+
+		function parseDefaultLog(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "default-log")) {
+			obj.default_log = parseDefaultLog(location + "/default-log", value["default-log"], errors);
+		}
+		else {
+			obj.default_log = false;
+		}
+
+		function parseRules(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallIpv4RulesetsRules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rules")) {
+			obj.rules = parseRules(location + "/rules", value["rules"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesSourceGroup(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddressGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-group")) {
+			obj.address_group = parseAddressGroup(location + "/address-group", value["address-group"], errors);
+		}
+
+		function parseNetworkGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network-group")) {
+			obj.network_group = parseNetworkGroup(location + "/network-group", value["network-group"], errors);
+		}
+
+		function parsePortGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port-group")) {
+			obj.port_group = parsePortGroup(location + "/port-group", value["port-group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesSource(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch6(value))
+					push(errors, [ location, "must be a valid IPv6 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		function parseMacAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcMac(value))
+					push(errors, [ location, "must be a valid MAC address" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "mac-address")) {
+			obj.mac_address = parseMacAddress(location + "/mac-address", value["mac-address"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv6RulesetsRulesSourceGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesDestinationGroup(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddressGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address-group")) {
+			obj.address_group = parseAddressGroup(location + "/address-group", value["address-group"], errors);
+		}
+
+		function parseNetworkGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "network-group")) {
+			obj.network_group = parseNetworkGroup(location + "/network-group", value["network-group"], errors);
+		}
+
+		function parsePortGroup(location, value, errors) {
+			if (type(value) == "string") {
+				if (length(value) < 1)
+					push(errors, [ location, "must be at least 1 characters long" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port-group")) {
+			obj.port_group = parsePortGroup(location + "/port-group", value["port-group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesDestination(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseAddress(location, value, errors) {
+			if (type(value) == "string") {
+				if (!matchUcIpmatch6(value))
+					push(errors, [ location, "must be a valid IPv6 address, CIDR or range, optionally negated with !" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "address")) {
+			obj.address = parseAddress(location + "/address", value["address"], errors);
+		}
+
+		function parsePort(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) == "string") {
+				if (!matchUcPortrange(value))
+					push(errors, [ location, "must be a valid network port range" ]);
+
+			}
+
+			if (type(value) != "int" && type(value) != "string")
+				push(errors, [ location, "must be of type integer or string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port")) {
+			obj.port = parsePort(location + "/port", value["port"], errors);
+		}
+
+		if (exists(value, "group")) {
+			obj.group = instantiateFirewallIpv6RulesetsRulesDestinationGroup(location + "/group", value["group"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesState(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseNew(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "new")) {
+			obj.new = parseNew(location + "/new", value["new"], errors);
+		}
+
+		function parseEstablished(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "established")) {
+			obj.established = parseEstablished(location + "/established", value["established"], errors);
+		}
+
+		function parseRelated(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "related")) {
+			obj.related = parseRelated(location + "/related", value["related"], errors);
+		}
+
+		function parseInvalid(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "invalid")) {
+			obj.invalid = parseInvalid(location + "/invalid", value["invalid"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesIcmpv6(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseType(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "destination-unreachable", "packet-too-big", "time-exceeded", "parameter-problem", "echo-request", "echo-reply", "mld-listener-query", "mld-listener-report", "mld-listener-done", "router-solicitation", "router-advertisement", "neighbor-solicitation", "neighbor-advertisement", "redirect", "mld2-listener-report" ]))
+				push(errors, [ location, "must be one of \"destination-unreachable\", \"packet-too-big\", \"time-exceeded\", \"parameter-problem\", \"echo-request\", \"echo-reply\", \"mld-listener-query\", \"mld-listener-report\", \"mld-listener-done\", \"router-solicitation\", \"router-advertisement\", \"neighbor-solicitation\", \"neighbor-advertisement\", \"redirect\" or \"mld2-listener-report\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "type")) {
+			obj.type = parseType(location + "/type", value["type"], errors);
+		}
+
+		function parseCode(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 255)
+					push(errors, [ location, "must be lower than or equal to 255" ]);
+
+				if (value < 0)
+					push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "code")) {
+			obj.code = parseCode(location + "/code", value["code"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesTcpFlags(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseSet(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					if (!(value in [ "syn", "ack", "fin", "rst", "urg", "psh" ]))
+						push(errors, [ location, "must be one of \"syn\", \"ack\", \"fin\", \"rst\", \"urg\" or \"psh\"" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "set")) {
+			obj.set = parseSet(location + "/set", value["set"], errors);
+		}
+
+		function parseNotSet(location, value, errors) {
+			if (type(value) == "array") {
+				function parseItem(location, value, errors) {
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					if (!(value in [ "syn", "ack", "fin", "rst", "urg", "psh" ]))
+						push(errors, [ location, "must be one of \"syn\", \"ack\", \"fin\", \"rst\", \"urg\" or \"psh\"" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "not-set")) {
+			obj.not_set = parseNotSet(location + "/not-set", value["not-set"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesTcp(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		if (exists(value, "flags")) {
+			obj.flags = instantiateFirewallIpv6RulesetsRulesTcpFlags(location + "/flags", value["flags"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRulesLimit(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseRate(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[1-9][0-9]*/(second|minute|hour)$")))
+					push(errors, [ location, "must match regular expression /^[1-9][0-9]*/(second|minute|hour)$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rate")) {
+			obj.rate = parseRate(location + "/rate", value["rate"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseBurst(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "burst")) {
+			obj.burst = parseBurst(location + "/burst", value["burst"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6RulesetsRules(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseRuleNumber(location, value, errors) {
+			if (type(value) in [ "int", "double" ]) {
+				if (value > 65535)
+					push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+				if (value < 1)
+					push(errors, [ location, "must be bigger than or equal to 1" ]);
+
+			}
+
+			if (type(value) != "int")
+				push(errors, [ location, "must be of type integer" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rule-number")) {
+			obj.rule_number = parseRuleNumber(location + "/rule-number", value["rule-number"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDisabled(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "disabled")) {
+			obj.disabled = parseDisabled(location + "/disabled", value["disabled"], errors);
+		}
+		else {
+			obj.disabled = false;
+		}
+
+		function parseAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "accept", "drop", "reject" ]))
+				push(errors, [ location, "must be one of \"accept\", \"drop\" or \"reject\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "action")) {
+			obj.action = parseAction(location + "/action", value["action"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseProtocol(location, value, errors) {
+			function parseVariant0(location, value, errors) {
+				if (type(value) != "string")
+					push(errors, [ location, "must be of type string" ]);
+
+				if (!(value in [ "all", "tcp", "udp", "tcp_udp", "icmpv6", "gre", "esp", "ah", "ospf", "vrrp", "sctp" ]))
+					push(errors, [ location, "must be one of \"all\", \"tcp\", \"udp\", \"tcp_udp\", \"icmpv6\", \"gre\", \"esp\", \"ah\", \"ospf\", \"vrrp\" or \"sctp\"" ]);
+
+				return value;
+			}
+
+			function parseVariant1(location, value, errors) {
+				if (type(value) in [ "int", "double" ]) {
+					if (value > 255)
+						push(errors, [ location, "must be lower than or equal to 255" ]);
+
+					if (value < 0)
+						push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+				}
+
+				if (type(value) != "int")
+					push(errors, [ location, "must be of type integer" ]);
+
+				return value;
+			}
+
+			let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+			tryerr = [];
+			tryval = parseVariant0(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			tryerr = [];
+			tryval = parseVariant1(location, value, tryerr);
+			if (!length(tryerr)) {
+				if (type(vvalue) == "object" && type(tryval) == "object")
+					vvalue = { ...vvalue, ...tryval };
+				else
+					vvalue = tryval;
+
+				success++;
+			}
+			else {
+				push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+			}
+
+			if (success == 0) {
+				if (length(verrors))
+					push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+				else
+					push(errors, [ location, "must match only one variant" ]);
+				return null;
+			}
+
+			value = vvalue;
+
+			return value;
+		}
+
+		if (exists(value, "protocol")) {
+			obj.protocol = parseProtocol(location + "/protocol", value["protocol"], errors);
+		}
+		else {
+			obj.protocol = "all";
+		}
+
+		if (exists(value, "source")) {
+			obj.source = instantiateFirewallIpv6RulesetsRulesSource(location + "/source", value["source"], errors);
+		}
+
+		if (exists(value, "destination")) {
+			obj.destination = instantiateFirewallIpv6RulesetsRulesDestination(location + "/destination", value["destination"], errors);
+		}
+
+		if (exists(value, "state")) {
+			obj.state = instantiateFirewallIpv6RulesetsRulesState(location + "/state", value["state"], errors);
+		}
+
+		if (exists(value, "icmpv6")) {
+			obj.icmpv6 = instantiateFirewallIpv6RulesetsRulesIcmpv6(location + "/icmpv6", value["icmpv6"], errors);
+		}
+
+		if (exists(value, "tcp")) {
+			obj.tcp = instantiateFirewallIpv6RulesetsRulesTcp(location + "/tcp", value["tcp"], errors);
+		}
+
+		if (exists(value, "limit")) {
+			obj.limit = instantiateFirewallIpv6RulesetsRulesLimit(location + "/limit", value["limit"], errors);
+		}
+
+		function parseLog(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "log")) {
+			obj.log = parseLog(location + "/log", value["log"], errors);
+		}
+		else {
+			obj.log = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallIpv6Rulesets(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseDescription(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "description")) {
+			obj.description = parseDescription(location + "/description", value["description"], errors);
+		}
+
+		function parseDefaultAction(location, value, errors) {
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			if (!(value in [ "accept", "drop", "reject" ]))
+				push(errors, [ location, "must be one of \"accept\", \"drop\" or \"reject\"" ]);
+
+			return value;
+		}
+
+		if (exists(value, "default-action")) {
+			obj.default_action = parseDefaultAction(location + "/default-action", value["default-action"], errors);
+		}
+		else {
+			obj.default_action = "drop";
+		}
+
+		function parseDefaultLog(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "default-log")) {
+			obj.default_log = parseDefaultLog(location + "/default-log", value["default-log"], errors);
+		}
+		else {
+			obj.default_log = false;
+		}
+
+		function parseRules(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallIpv6RulesetsRules(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "rules")) {
+			obj.rules = parseRules(location + "/rules", value["rules"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallGroupsIpv4AddressGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMembers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					function parseVariant0(location, value, errors) {
+						if (type(value) == "string") {
+							if (!matchIpv4(value))
+								push(errors, [ location, "must be a valid IPv4 address" ]);
+
+						}
+
+						return value;
+					}
+
+					function parseVariant1(location, value, errors) {
+						if (type(value) == "string") {
+							if (!matchUcIprange4(value))
+								push(errors, [ location, "must be a valid IPv4 address range" ]);
+
+						}
+
+						return value;
+					}
+
+					let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+					tryerr = [];
+					tryval = parseVariant0(location, value, tryerr);
+					if (!length(tryerr)) {
+						success++;
+					}
+					else {
+						push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+					}
+
+					tryerr = [];
+					tryval = parseVariant1(location, value, tryerr);
+					if (!length(tryerr)) {
+						success++;
+					}
+					else {
+						push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+					}
+
+					if (success == 0) {
+						if (length(verrors))
+							push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+						else
+							push(errors, [ location, "must match only one variant" ]);
+						return null;
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "members")) {
+			obj.members = parseMembers(location + "/members", value["members"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallGroupsIpv4NetworkGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMembers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+							push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+						if (!matchUcCidr4(value))
+							push(errors, [ location, "must be a valid IPv4 CIDR" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "members")) {
+			obj.members = parseMembers(location + "/members", value["members"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallGroupsIpv6AddressGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMembers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					function parseVariant0(location, value, errors) {
+						if (type(value) == "string") {
+							if (!matchIpv6(value))
+								push(errors, [ location, "must be a valid IPv6 address" ]);
+
+						}
+
+						return value;
+					}
+
+					function parseVariant1(location, value, errors) {
+						if (type(value) == "string") {
+							if (!matchUcIprange6(value))
+								push(errors, [ location, "must be a valid IPv6 address range" ]);
+
+						}
+
+						return value;
+					}
+
+					let success = 0, tryval, tryerr, vvalue = null, verrors = [];
+
+					tryerr = [];
+					tryval = parseVariant0(location, value, tryerr);
+					if (!length(tryerr)) {
+						success++;
+					}
+					else {
+						push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+					}
+
+					tryerr = [];
+					tryval = parseVariant1(location, value, tryerr);
+					if (!length(tryerr)) {
+						success++;
+					}
+					else {
+						push(verrors, join(" and\n", map(tryerr, err => "\t - " + err[1])));
+					}
+
+					if (success == 0) {
+						if (length(verrors))
+							push(errors, [ location, "must match at least one of the following constraints:\n" + join("\n- or -\n", verrors) ]);
+						else
+							push(errors, [ location, "must match only one variant" ]);
+						return null;
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "members")) {
+			obj.members = parseMembers(location + "/members", value["members"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallGroupsIpv6NetworkGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMembers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					if (type(value) == "string") {
+						if (!match(value, regexp("^[0-9A-Fa-f:.]+/[0-9]+$")))
+							push(errors, [ location, "must match regular expression /^[0-9A-Fa-f:.]+/[0-9]+$/" ]);
+
+						if (!matchUcCidr6(value))
+							push(errors, [ location, "must be a valid IPv6 CIDR" ]);
+
+					}
+
+					if (type(value) != "string")
+						push(errors, [ location, "must be of type string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "members")) {
+			obj.members = parseMembers(location + "/members", value["members"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallGroupsPortGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseName(location, value, errors) {
+			if (type(value) == "string") {
+				if (!match(value, regexp("^[A-Za-z][A-Za-z0-9_-]*$")))
+					push(errors, [ location, "must match regular expression /^[A-Za-z][A-Za-z0-9_-]*$/" ]);
+
+			}
+
+			if (type(value) != "string")
+				push(errors, [ location, "must be of type string" ]);
+
+			return value;
+		}
+
+		if (exists(value, "name")) {
+			obj.name = parseName(location + "/name", value["name"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		function parseMembers(location, value, errors) {
+			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseItem(location, value, errors) {
+					if (type(value) in [ "int", "double" ]) {
+						if (value > 65535)
+							push(errors, [ location, "must be lower than or equal to 65535" ]);
+
+						if (value < 0)
+							push(errors, [ location, "must be bigger than or equal to 0" ]);
+
+					}
+
+					if (type(value) == "string") {
+						if (!matchUcPortrange(value))
+							push(errors, [ location, "must be a valid network port range" ]);
+
+					}
+
+					if (type(value) != "int" && type(value) != "string")
+						push(errors, [ location, "must be of type integer or string" ]);
+
+					return value;
+				}
+
+				return map(value, (item, i) => parseItem(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "members")) {
+			obj.members = parseMembers(location + "/members", value["members"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewallGroups(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseIpv4AddressGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallGroupsIpv4AddressGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv4-address-groups")) {
+			obj.ipv4_address_groups = parseIpv4AddressGroups(location + "/ipv4-address-groups", value["ipv4-address-groups"], errors);
+		}
+
+		function parseIpv4NetworkGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallGroupsIpv4NetworkGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv4-network-groups")) {
+			obj.ipv4_network_groups = parseIpv4NetworkGroups(location + "/ipv4-network-groups", value["ipv4-network-groups"], errors);
+		}
+
+		function parseIpv6AddressGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallGroupsIpv6AddressGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv6-address-groups")) {
+			obj.ipv6_address_groups = parseIpv6AddressGroups(location + "/ipv6-address-groups", value["ipv6-address-groups"], errors);
+		}
+
+		function parseIpv6NetworkGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallGroupsIpv6NetworkGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv6-network-groups")) {
+			obj.ipv6_network_groups = parseIpv6NetworkGroups(location + "/ipv6-network-groups", value["ipv6-network-groups"], errors);
+		}
+
+		function parsePortGroups(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallGroupsPortGroups(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "port-groups")) {
+			obj.port_groups = parsePortGroups(location + "/port-groups", value["port-groups"], errors);
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
+function instantiateFirewall(location, value, errors) {
+	if (type(value) == "object") {
+		let obj = {};
+
+		function parseZones(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallZones(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "zones")) {
+			obj.zones = parseZones(location + "/zones", value["zones"], errors);
+		}
+
+		function parseZonePolicies(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallZonePolicies(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "zone-policies")) {
+			obj.zone_policies = parseZonePolicies(location + "/zone-policies", value["zone-policies"], errors);
+		}
+
+		function parseIpv4Rulesets(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallIpv4Rulesets(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv4-rulesets")) {
+			obj.ipv4_rulesets = parseIpv4Rulesets(location + "/ipv4-rulesets", value["ipv4-rulesets"], errors);
+		}
+
+		function parseIpv6Rulesets(location, value, errors) {
+			if (type(value) == "array") {
+				return map(value, (item, i) => instantiateFirewallIpv6Rulesets(location + "/" + i, item, errors));
+			}
+
+			if (type(value) != "array")
+				push(errors, [ location, "must be of type array" ]);
+
+			return value;
+		}
+
+		if (exists(value, "ipv6-rulesets")) {
+			obj.ipv6_rulesets = parseIpv6Rulesets(location + "/ipv6-rulesets", value["ipv6-rulesets"], errors);
+		}
+
+		if (exists(value, "groups")) {
+			obj.groups = instantiateFirewallGroups(location + "/groups", value["groups"], errors);
+		}
+
+		function parseFlowOffloading(location, value, errors) {
+			if (type(value) != "bool")
+				push(errors, [ location, "must be of type boolean" ]);
+
+			return value;
+		}
+
+		if (exists(value, "flow-offloading")) {
+			obj.flow_offloading = parseFlowOffloading(location + "/flow-offloading", value["flow-offloading"], errors);
+		}
+		else {
+			obj.flow_offloading = false;
+		}
+
+		return obj;
+	}
+
+	if (type(value) != "object")
+		push(errors, [ location, "must be of type object" ]);
+
+	return value;
+}
+
 function newUCentralState(location, value, errors) {
 	if (type(value) == "object") {
 		let obj = {};
@@ -12564,6 +14993,39 @@ function newUCentralState(location, value, errors) {
 
 		function parseInterfaces(location, value, errors) {
 			if (type(value) == "array") {
+				if (length(value) < 1)
+					push(errors, [ location, "must have at least 1 items" ]);
+
+				function parseContains(location, value, errors) {
+					if (type(value) == "object") {
+						let obj = {};
+
+						function parseRole(location, value, errors) {
+							if (value != "upstream")
+								push(errors, [ location, "must have value \"upstream\"" ]);
+
+							return value;
+						}
+
+						if (exists(value, "role")) {
+							obj.role = parseRole(location + "/role", value["role"], errors);
+						}
+						else {
+							push(errors, [ location, "is required" ]);
+						}
+
+						return obj;
+					}
+
+					if (type(value) != "object")
+						push(errors, [ location, "must be of type object" ]);
+
+					return value;
+				}
+
+				if (!length(filter(value, (item, i) => { let e = []; parseContains(location + "/" + i, item, e); return !length(e); })))
+					push(errors, [ location, "must contain at least one item matching the required constraints" ]);
+
 				return map(value, (item, i) => instantiateInterface(location + "/" + i, item, errors));
 			}
 
@@ -12575,6 +15037,9 @@ function newUCentralState(location, value, errors) {
 
 		if (exists(value, "interfaces")) {
 			obj.interfaces = parseInterfaces(location + "/interfaces", value["interfaces"], errors);
+		}
+		else {
+			push(errors, [ location, "is required" ]);
 		}
 
 		if (exists(value, "services")) {
@@ -12612,6 +15077,10 @@ function newUCentralState(location, value, errors) {
 
 		if (exists(value, "nat")) {
 			obj.nat = instantiateNat(location + "/nat", value["nat"], errors);
+		}
+
+		if (exists(value, "firewall")) {
+			obj.firewall = instantiateFirewall(location + "/firewall", value["firewall"], errors);
 		}
 
 		return obj;

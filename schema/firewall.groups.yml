@@ -1,0 +1,36 @@
+description:
+  Named address, network and port lists that rules refer to, so a set of devices
+  or services is written once and reused.
+type: object
+additionalProperties: false
+properties:
+  ipv4-address-groups:
+    description:
+      Groups of IPv4 addresses and ranges.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/groups/ipv4-address-groups/"
+  ipv4-network-groups:
+    description:
+      Groups of IPv4 CIDR blocks.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/groups/ipv4-network-groups/"
+  ipv6-address-groups:
+    description:
+      Groups of IPv6 addresses and ranges.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/groups/ipv6-address-groups/"
+  ipv6-network-groups:
+    description:
+      Groups of IPv6 CIDR blocks.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/groups/ipv6-network-groups/"
+  port-groups:
+    description:
+      Groups of ports and port ranges, usable in IPv4 and IPv6 rules.
+    type: array
+    items:
+      $ref: "https://ucentral.io/schema/v1/firewall/groups/port-groups/"

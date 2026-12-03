@@ -1,0 +1,32 @@
+description:
+  Applies a ruleset to traffic going from one zone to another. Traffic between two
+  zones with no policy is dropped.
+type: object
+additionalProperties: false
+properties:
+  from:
+    description:
+      Source zone. Must match the name of a defined zone. The schema cannot check
+      this; controllers should check it before sending, and renderers must reject a
+      configuration whose references do not resolve rather than skip the rule.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  to:
+    description:
+      Destination zone. Must match the name of a defined zone. The schema cannot check
+      this; controllers should check it before sending, and renderers must reject a
+      configuration whose references do not resolve rather than skip the rule.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+  ruleset:
+    description: >-
+      Ruleset that judges this traffic: an IPv4 and/or IPv6 ruleset of this name. Must
+      match the name of a defined ruleset. The schema cannot check this; controllers
+      should check it before sending, and renderers must reject a configuration whose
+      references do not resolve rather than skip the rule.
+    type: string
+    pattern: "^[A-Za-z][A-Za-z0-9_-]*$"
+required:
+  - from
+  - to
+  - ruleset

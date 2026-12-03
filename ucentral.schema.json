@@ -2,6 +2,9 @@
     "$id": "https://openwrt.org/ucentral.schema.json",
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
+    "required": [
+        "interfaces"
+    ],
     "properties": {
         "strict": {
             "type": "boolean",
@@ -36,6 +39,18 @@
         },
         "interfaces": {
             "type": "array",
+            "minItems": 1,
+            "contains": {
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "const": "upstream"
+                    }
+                },
+                "required": [
+                    "role"
+                ]
+            },
             "items": {
                 "$ref": "#/$defs/interface"
             }
@@ -58,6 +73,9 @@
         },
         "nat": {
             "$ref": "#/$defs/nat"
+        },
+        "firewall": {
+            "$ref": "#/$defs/firewall"
         }
     },
     "$defs": {
@@ -4371,6 +4389,973 @@
                             }
                         }
                     }
+                }
+            }
+        },
+        "firewall.zones": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                    "examples": [
+                        "lan",
+                        "guest"
+                    ]
+                },
+                "interfaces": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "examples": [
+                        [
+                            "LAN",
+                            "Guest WiFi"
+                        ]
+                    ]
+                },
+                "local-zone": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "default-action": {
+                    "type": "string",
+                    "enum": [
+                        "accept",
+                        "drop",
+                        "reject"
+                    ],
+                    "default": "drop"
+                }
+            },
+            "required": [
+                "name"
+            ],
+            "anyOf": [
+                {
+                    "properties": {
+                        "local-zone": {
+                            "const": false
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "interfaces": {
+                            "maxItems": 0
+                        }
+                    }
+                }
+            ]
+        },
+        "firewall.zone-policies": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "from": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "to": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "ruleset": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                }
+            },
+            "required": [
+                "from",
+                "to",
+                "ruleset"
+            ]
+        },
+        "firewall.ipv4-rulesets.rules.source.group": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "network-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "port-group": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.source": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "format": "uc-ipmatch4",
+                    "examples": [
+                        "192.168.1.10",
+                        "192.168.1.0/24",
+                        "192.168.1.204-192.168.1.211",
+                        "!192.168.1.0/24"
+                    ]
+                },
+                "port": {
+                    "type": [
+                        "integer",
+                        "string"
+                    ],
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "format": "uc-portrange",
+                    "examples": [
+                        443,
+                        "1024-65535"
+                    ]
+                },
+                "mac-address": {
+                    "type": "string",
+                    "format": "uc-mac",
+                    "examples": [
+                        "98:e7:9a:27:fe:49"
+                    ]
+                },
+                "group": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.source.group"
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.destination.group": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "network-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "port-group": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.destination": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "format": "uc-ipmatch4",
+                    "examples": [
+                        "192.168.1.10",
+                        "192.168.1.0/24",
+                        "192.168.1.204-192.168.1.211",
+                        "!192.168.1.0/24"
+                    ]
+                },
+                "port": {
+                    "type": [
+                        "integer",
+                        "string"
+                    ],
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "format": "uc-portrange",
+                    "examples": [
+                        443,
+                        "1024-65535"
+                    ]
+                },
+                "group": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.destination.group"
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.state": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "new": {
+                    "type": "boolean"
+                },
+                "established": {
+                    "type": "boolean"
+                },
+                "related": {
+                    "type": "boolean"
+                },
+                "invalid": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.icmp": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "echo-reply",
+                        "destination-unreachable",
+                        "source-quench",
+                        "redirect",
+                        "echo-request",
+                        "router-advertisement",
+                        "router-solicitation",
+                        "time-exceeded",
+                        "parameter-problem",
+                        "timestamp-request",
+                        "timestamp-reply"
+                    ]
+                },
+                "code": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.tcp.flags": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "set": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "syn",
+                            "ack",
+                            "fin",
+                            "rst",
+                            "urg",
+                            "psh"
+                        ]
+                    }
+                },
+                "not-set": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "syn",
+                            "ack",
+                            "fin",
+                            "rst",
+                            "urg",
+                            "psh"
+                        ]
+                    }
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.tcp": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "flags": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.tcp.flags"
+                }
+            }
+        },
+        "firewall.ipv4-rulesets.rules.limit": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "rate": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*/(second|minute|hour)$",
+                    "examples": [
+                        "10/second",
+                        "100/minute"
+                    ]
+                },
+                "burst": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "required": [
+                "rate"
+            ]
+        },
+        "firewall.ipv4-rulesets.rules": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "rule-number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "disabled": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "accept",
+                        "drop",
+                        "reject"
+                    ]
+                },
+                "protocol": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "tcp",
+                                "udp",
+                                "tcp_udp",
+                                "icmp",
+                                "igmp",
+                                "gre",
+                                "esp",
+                                "ah",
+                                "ospf",
+                                "vrrp",
+                                "sctp"
+                            ]
+                        },
+                        {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 255
+                        }
+                    ],
+                    "default": "all"
+                },
+                "source": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.source"
+                },
+                "destination": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.destination"
+                },
+                "state": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.state"
+                },
+                "icmp": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.icmp"
+                },
+                "tcp": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.tcp"
+                },
+                "limit": {
+                    "$ref": "#/$defs/firewall.ipv4-rulesets.rules.limit"
+                },
+                "log": {
+                    "type": "boolean",
+                    "default": false
+                }
+            },
+            "required": [
+                "rule-number",
+                "action"
+            ]
+        },
+        "firewall.ipv4-rulesets": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "default-action": {
+                    "type": "string",
+                    "enum": [
+                        "accept",
+                        "drop",
+                        "reject"
+                    ],
+                    "default": "drop"
+                },
+                "default-log": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.ipv4-rulesets.rules"
+                    }
+                }
+            },
+            "required": [
+                "name"
+            ]
+        },
+        "firewall.ipv6-rulesets.rules.source.group": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "network-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "port-group": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.source": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "format": "uc-ipmatch6",
+                    "examples": [
+                        "2001:db8::10",
+                        "2001:db8::/64",
+                        "2001:db8::10-2001:db8::20",
+                        "!2001:db8::/64"
+                    ]
+                },
+                "port": {
+                    "type": [
+                        "integer",
+                        "string"
+                    ],
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "format": "uc-portrange",
+                    "examples": [
+                        443,
+                        "1024-65535"
+                    ]
+                },
+                "mac-address": {
+                    "type": "string",
+                    "format": "uc-mac",
+                    "examples": [
+                        "98:e7:9a:27:fe:49"
+                    ]
+                },
+                "group": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.source.group"
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.destination.group": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "network-group": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "port-group": {
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.destination": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "format": "uc-ipmatch6",
+                    "examples": [
+                        "2001:db8::10",
+                        "2001:db8::/64",
+                        "2001:db8::10-2001:db8::20",
+                        "!2001:db8::/64"
+                    ]
+                },
+                "port": {
+                    "type": [
+                        "integer",
+                        "string"
+                    ],
+                    "minimum": 0,
+                    "maximum": 65535,
+                    "format": "uc-portrange",
+                    "examples": [
+                        443,
+                        "1024-65535"
+                    ]
+                },
+                "group": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.destination.group"
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.state": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "new": {
+                    "type": "boolean"
+                },
+                "established": {
+                    "type": "boolean"
+                },
+                "related": {
+                    "type": "boolean"
+                },
+                "invalid": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.icmpv6": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "destination-unreachable",
+                        "packet-too-big",
+                        "time-exceeded",
+                        "parameter-problem",
+                        "echo-request",
+                        "echo-reply",
+                        "mld-listener-query",
+                        "mld-listener-report",
+                        "mld-listener-done",
+                        "router-solicitation",
+                        "router-advertisement",
+                        "neighbor-solicitation",
+                        "neighbor-advertisement",
+                        "redirect",
+                        "mld2-listener-report"
+                    ]
+                },
+                "code": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.tcp.flags": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "set": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "syn",
+                            "ack",
+                            "fin",
+                            "rst",
+                            "urg",
+                            "psh"
+                        ]
+                    }
+                },
+                "not-set": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "syn",
+                            "ack",
+                            "fin",
+                            "rst",
+                            "urg",
+                            "psh"
+                        ]
+                    }
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.tcp": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "flags": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.tcp.flags"
+                }
+            }
+        },
+        "firewall.ipv6-rulesets.rules.limit": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "rate": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*/(second|minute|hour)$",
+                    "examples": [
+                        "10/second",
+                        "100/minute"
+                    ]
+                },
+                "burst": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "required": [
+                "rate"
+            ]
+        },
+        "firewall.ipv6-rulesets.rules": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "rule-number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "disabled": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "accept",
+                        "drop",
+                        "reject"
+                    ]
+                },
+                "protocol": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "tcp",
+                                "udp",
+                                "tcp_udp",
+                                "icmpv6",
+                                "gre",
+                                "esp",
+                                "ah",
+                                "ospf",
+                                "vrrp",
+                                "sctp"
+                            ]
+                        },
+                        {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 255
+                        }
+                    ],
+                    "default": "all"
+                },
+                "source": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.source"
+                },
+                "destination": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.destination"
+                },
+                "state": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.state"
+                },
+                "icmpv6": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.icmpv6"
+                },
+                "tcp": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.tcp"
+                },
+                "limit": {
+                    "$ref": "#/$defs/firewall.ipv6-rulesets.rules.limit"
+                },
+                "log": {
+                    "type": "boolean",
+                    "default": false
+                }
+            },
+            "required": [
+                "rule-number",
+                "action"
+            ]
+        },
+        "firewall.ipv6-rulesets": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "default-action": {
+                    "type": "string",
+                    "enum": [
+                        "accept",
+                        "drop",
+                        "reject"
+                    ],
+                    "default": "drop"
+                },
+                "default-log": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "rules": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.ipv6-rulesets.rules"
+                    }
+                }
+            },
+            "required": [
+                "name"
+            ]
+        },
+        "firewall.groups.ipv4-address-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "members": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "anyOf": [
+                            {
+                                "format": "ipv4"
+                            },
+                            {
+                                "format": "uc-iprange4"
+                            }
+                        ]
+                    },
+                    "examples": [
+                        [
+                            "192.168.1.204-192.168.1.211",
+                            "192.168.1.50"
+                        ]
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "members"
+            ]
+        },
+        "firewall.groups.ipv4-network-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "members": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "format": "uc-cidr4",
+                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                    },
+                    "examples": [
+                        [
+                            "10.1.0.0/16",
+                            "10.2.0.0/16"
+                        ]
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "members"
+            ]
+        },
+        "firewall.groups.ipv6-address-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "members": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "anyOf": [
+                            {
+                                "format": "ipv6"
+                            },
+                            {
+                                "format": "uc-iprange6"
+                            }
+                        ]
+                    },
+                    "examples": [
+                        [
+                            "2001:db8::10",
+                            "2001:db8::100-2001:db8::1ff"
+                        ]
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "members"
+            ]
+        },
+        "firewall.groups.ipv6-network-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "members": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "format": "uc-cidr6",
+                        "pattern": "^[0-9A-Fa-f:.]+/[0-9]+$"
+                    },
+                    "examples": [
+                        [
+                            "2001:db8:1::/48"
+                        ]
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "members"
+            ]
+        },
+        "firewall.groups.port-groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+                },
+                "members": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": [
+                            "integer",
+                            "string"
+                        ],
+                        "minimum": 0,
+                        "maximum": 65535,
+                        "format": "uc-portrange"
+                    },
+                    "examples": [
+                        [
+                            80,
+                            443,
+                            "8080-8090"
+                        ]
+                    ]
+                }
+            },
+            "required": [
+                "name",
+                "members"
+            ]
+        },
+        "firewall.groups": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ipv4-address-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.groups.ipv4-address-groups"
+                    }
+                },
+                "ipv4-network-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.groups.ipv4-network-groups"
+                    }
+                },
+                "ipv6-address-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.groups.ipv6-address-groups"
+                    }
+                },
+                "ipv6-network-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.groups.ipv6-network-groups"
+                    }
+                },
+                "port-groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.groups.port-groups"
+                    }
+                }
+            }
+        },
+        "firewall": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "zones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.zones"
+                    }
+                },
+                "zone-policies": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.zone-policies"
+                    }
+                },
+                "ipv4-rulesets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.ipv4-rulesets"
+                    }
+                },
+                "ipv6-rulesets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/firewall.ipv6-rulesets"
+                    }
+                },
+                "groups": {
+                    "$ref": "#/$defs/firewall.groups"
+                },
+                "flow-offloading": {
+                    "type": "boolean",
+                    "default": false
                 }
             }
         }
